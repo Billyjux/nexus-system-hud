@@ -8,12 +8,27 @@
     "type": "dropdown",
     "value": 0,
     "text": "Colour theme",
-    "items": [ "Classic cyan / orange", "Cyber magenta / cyan", "Matrix green / blue", "Gold / red" ]
+    "items": [
+      "Classic cyan / orange",
+      "Cyber magenta / cyan",
+      "Matrix green / blue",
+      "Gold / red"
+    ]
+  },
+  "fps": {
+    "type": "dropdown",
+    "value": 1,
+    "text": "Animation frame rate (lower = lighter on CPU/GPU)",
+    "items": [
+      "15 FPS (lightest, best for several screens)",
+      "30 FPS (default)",
+      "60 FPS (smoothest)"
+    ]
   },
   "video": {
     "type": "checkbox",
-    "value": true,
-    "text": "Faint HUD video in the background (streams from Pexels)"
+    "value": false,
+    "text": "Faint HUD video in the background (heavier, streams from Pexels)"
   },
   "speed": {
     "type": "slider",

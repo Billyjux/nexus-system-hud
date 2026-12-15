@@ -11,18 +11,18 @@
   :root { --c: #00e5ff; --c2: #ff8a00; --dim: rgba(0,229,255,.35); --bg: #01060d; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--c);
     font-family: "Bahnschrift", "Segoe UI", sans-serif; cursor: default; user-select: none; }
-  #bgv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .16;
-    filter: blur(1.5px) saturate(1.2) hue-rotate(var(--hue, 0deg)); transition: opacity 1s; }
+  #bgv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .14; transition: opacity 1s; }
   #bgv.off { opacity: 0; }
   #ui { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; pointer-events: none; }
-  #fx { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #fx { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  #grid { position: absolute; inset: 0; width: 100%; height: 100%; }
   .scan { position: absolute; inset: 0; pointer-events: none; opacity: .10;
     background: repeating-linear-gradient(0deg, rgba(0,0,0,.9) 0 1px, transparent 1px 3px); }
   .vign { position: absolute; inset: 0; pointer-events: none;
     background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.75) 100%); }
 
   .panel { position: absolute; border: 1px solid var(--dim); background: rgba(0,20,30,.35);
-    box-shadow: inset 0 0 30px rgba(0,229,255,.06); padding: 14px 18px; backdrop-filter: blur(2px); }
+    box-shadow: inset 0 0 30px rgba(0,229,255,.06); padding: 14px 18px; }
   .panel::before, .panel::after { content: ""; position: absolute; width: 14px; height: 14px; border: 2px solid var(--c); }
   .panel::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
   .panel::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
@@ -78,7 +78,8 @@
 </style>
 </head>
 <body>
-<video id="bgv" muted playsinline loop preload="auto"></video>
+<video id="bgv" class="off" muted playsinline loop preload="none"></video>
+<canvas id="grid"></canvas>
 <canvas id="fx"></canvas>
 <div class="vign"></div>
 
@@ -158,7 +159,7 @@ function fit() {
 addEventListener("resize", fit); fit();
 
 /* ---------- settings (Lively "Customise") ---------- */
-const cfg = { name: "", video: true, theme: 0, speed: 0.5 };
+const cfg = { name: "", video: false, theme: 0, speed: 0.5, fps: 30 };
 const THEMES = [ ["#00e5ff", "#ff8a00", 0], ["#ff2bd6", "#00e5ff", 270], ["#39ff9e", "#00c8ff", 300], ["#ffb000", "#ff3b3b", 160] ];
 
 function applyTheme() {
@@ -174,12 +175,15 @@ const COL = { c: "#00e5ff", c2: "#ff8a00", rgb: "0,229,255" };
 /* ---------- background HUD video (slow, faint) ---------- */
 const HUD_REMOTE = "https://videos.pexels.com/video-files/30744462/13151650_1920_1080_30fps.mp4";
 const bgv = document.getElementById("bgv");
-(function loadBg() {
+// The video only loads when "Background video" is turned on (it costs CPU/GPU, especially on several screens)
+let bgLoaded = false;
+function loadBg() {
+  if (bgLoaded) return; bgLoaded = true;
   const srcs = ["clips/hud_interface.mp4", HUD_REMOTE]; let i = 0;
   bgv.onerror = () => { if (++i < srcs.length) { bgv.src = srcs[i]; bgv.load(); } };
-  bgv.oncanplay = () => { bgv.playbackRate = cfg.speed; bgv.play().catch(()=>{}); };
-  bgv.src = srcs[0];
-})();
+  bgv.oncanplay = () => { bgv.playbackRate = cfg.speed; if (cfg.video) bgv.play().catch(()=>{}); };
+  bgv.preload = "auto"; bgv.src = srcs[0];
+}
 
 /* ---------- data ---------- */
 const N = 90;                       // history points
@@ -310,7 +314,7 @@ function graph(id, series, max, colors) {
     if (s.length < 2) return;
     g.beginPath();
     s.forEach((v, i) => { const x = w - (s.length - 1 - i) * (w / (N - 1)), y = h - (v / m) * (h - 2) - 1; i ? g.lineTo(x, y) : g.moveTo(x, y); });
-    g.strokeStyle = colors[k]; g.lineWidth = 1.6; g.shadowColor = colors[k]; g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0;
+    g.strokeStyle = colors[k]; g.lineWidth = 1.6; g.stroke();
     if (k === 0) { g.lineTo(w, h); g.lineTo(w - (s.length - 1) * (w / (N - 1)), h); g.closePath(); g.fillStyle = `rgba(${COL.rgb},.08)`; g.fill(); }
   });
 }
@@ -321,103 +325,129 @@ function drawGraphs() {
   graph("netG", [H.dn, H.up], 0, [COL.c, COL.c2]);
 }
 
-/* ---------- animated HUD canvas (core reactor, rings, radar) ---------- */
+/* ---------- animated HUD canvas (core reactor, rings, radar) ----------
+   Performance notes (v1.1): frame rate is capped (default 30 FPS), the canvas renders at 1x pixel ratio,
+   static layers (grid, tick ring) are drawn once and reused, and glows use cheap wide strokes
+   instead of canvas shadowBlur. The loop stops completely while the page is hidden. */
 const fx = $("fx"), ctx = fx.getContext("2d");
-function resize() { const dpr = window.devicePixelRatio || 1; fx.width = innerWidth * dpr; fx.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
-addEventListener("resize", resize); resize();
-let shownCpu = 0;
-function ring(cx, cy, r, w, a0, a1, color, blur) {
-  ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.strokeStyle = color; ctx.lineWidth = w;
-  ctx.shadowColor = color; ctx.shadowBlur = blur || 0; ctx.stroke(); ctx.shadowBlur = 0;
-}
-function frame(t) {
-  const W = innerWidth, Hh = innerHeight, cx = W / 2, cy = Hh / 2, s = t / 1000;
-  ctx.clearRect(0, 0, W, Hh);
-  const c = `rgba(${COL.rgb},`, R = Math.min(W, Hh) * 0.27;
-  shownCpu += (S.cpu - shownCpu) * 0.05;
+const gridCv = $("grid"), gctx = gridCv.getContext("2d");
+const ticks = document.createElement("canvas"), tctx = ticks.getContext("2d");
+let W = 0, Hh = 0, cx = 0, cy = 0, R = 0;
 
-  // faint grid
-  ctx.strokeStyle = c + ".04)"; ctx.lineWidth = 1;
-  for (let x = 0; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, Hh); ctx.stroke(); }
-  for (let y = 0; y < Hh; y += 48) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); ctx.stroke(); }
-
-  // outer tick ring (slow spin)
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(s * 0.05);
+function buildStatic() {
+  W = innerWidth; Hh = innerHeight; R = Math.min(W, Hh) * 0.27;
+  gridCv.width = W; gridCv.height = Hh;
+  // the animated canvas only covers the reactor area, not the whole screen
+  const box = Math.ceil(R * 3.3); fx.width = fx.height = box; fx.style.width = fx.style.height = box + "px";
+  cx = cy = box / 2;
+  const c = `rgba(${COL.rgb},`;
+  // background grid (drawn once)
+  gctx.clearRect(0, 0, W, Hh); gctx.strokeStyle = c + ".04)"; gctx.lineWidth = 1; gctx.beginPath();
+  for (let x = 0; x < W; x += 48) { gctx.moveTo(x + .5, 0); gctx.lineTo(x + .5, Hh); }
+  for (let y = 0; y < Hh; y += 48) { gctx.moveTo(0, y + .5); gctx.lineTo(W, y + .5); }
+  gctx.stroke();
+  // tick ring (drawn once, rotated as an image each frame)
+  const size = Math.ceil(R * 2.9); ticks.width = ticks.height = size;
+  tctx.clearRect(0, 0, size, size); tctx.translate(size / 2, size / 2);
   for (let i = 0; i < 120; i++) {
-    const a = i / 120 * Math.PI * 2, long = i % 10 === 0;
-    ctx.beginPath(); ctx.moveTo(Math.cos(a) * (R * 1.32), Math.sin(a) * (R * 1.32));
-    ctx.lineTo(Math.cos(a) * (R * (long ? 1.4 : 1.36)), Math.sin(a) * (R * (long ? 1.4 : 1.36)));
-    ctx.strokeStyle = c + (long ? ".7)" : ".3)"); ctx.lineWidth = long ? 2 : 1; ctx.stroke();
+    const a = i / 120 * Math.PI * 2, long = i % 10 === 0, r2 = R * (long ? 1.4 : 1.36);
+    tctx.beginPath(); tctx.moveTo(Math.cos(a) * R * 1.32, Math.sin(a) * R * 1.32); tctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+    tctx.strokeStyle = c + (long ? ".7)" : ".3)"); tctx.lineWidth = long ? 2 : 1; tctx.stroke();
   }
-  ctx.restore();
+  tctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+addEventListener("resize", buildStatic); buildStatic();
+
+let shownCpu = 0;
+// glow = one wide faint stroke under the real one (much cheaper than shadowBlur)
+function ring(r, w, a0, a1, color, glow) {
+  if (glow) { ctx.globalAlpha = .18; ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.strokeStyle = color; ctx.lineWidth = w + 10; ctx.stroke(); ctx.globalAlpha = 1; }
+  ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke();
+}
+
+const vz = $("viz"), vctx = vz.getContext("2d");
+let running = false, last = 0;
+function frame(t) {
+  if (!running) return;
+  requestAnimationFrame(frame);
+  if (t - last < 1000 / cfg.fps - 2) return;     // frame-rate cap
+  last = t;
+  const s = t / 1000, c = `rgba(${COL.rgb},`;
+  ctx.clearRect(0, 0, fx.width, fx.height);
+  shownCpu += (S.cpu - shownCpu) * 0.08;
+
+  // rotating tick ring (pre-rendered)
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(s * 0.05); ctx.drawImage(ticks, -ticks.width / 2, -ticks.height / 2); ctx.restore();
 
   // segmented rings rotating in opposite directions
   for (let k = 0; k < 3; k++) {
     const rr = R * (1.18 - k * 0.12), seg = [6, 10, 3][k], dir = k % 2 ? -1 : 1, sp = [0.15, 0.25, 0.4][k];
+    const col = c + [".55)", ".35)", ".8)"][k], w = [3, 2, 6][k], frac = [0.7, 0.5, 0.6][k];
     for (let i = 0; i < seg; i++) {
-      const a0 = dir * s * sp + i * Math.PI * 2 / seg, a1 = a0 + Math.PI * 2 / seg * [0.7, 0.5, 0.6][k];
-      ring(cx, cy, rr, [3, 2, 6][k], a0, a1, c + [".55)", ".35)", ".8)"][k], k === 2 ? 12 : 0);
+      const a0 = dir * s * sp + i * Math.PI * 2 / seg;
+      ring(rr, w, a0, a0 + Math.PI * 2 / seg * frac, col, k === 2);
     }
   }
 
-  // CPU gauge arc (orange) + GPU gauge arc
-  ring(cx, cy, R * 0.78, 10, -Math.PI / 2, Math.PI * 1.5, c + ".10)");
-  ring(cx, cy, R * 0.78, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * shownCpu / 100, COL.c2, 18);
-  ring(cx, cy, R * 0.68, 4, -Math.PI / 2, Math.PI * 1.5, c + ".08)");
-  ring(cx, cy, R * 0.68, 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * S.gpu / 100, COL.c, 10);
+  // CPU gauge arc + GPU gauge arc
+  ring(R * 0.78, 10, -Math.PI / 2, Math.PI * 1.5, c + ".10)");
+  ring(R * 0.78, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * shownCpu / 100, COL.c2, true);
+  ring(R * 0.68, 4, -Math.PI / 2, Math.PI * 1.5, c + ".08)");
+  ring(R * 0.68, 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * S.gpu / 100, COL.c, true);
 
-  // radar sweep
+  // radar sweep: a thin wedge instead of a full-circle conic gradient
   const sw = s * 0.9 % (Math.PI * 2);
-  const grd = ctx.createConicGradient ? ctx.createConicGradient(sw - 0.6, cx, cy) : null;
-  if (grd) {
-    grd.addColorStop(0, c + "0)"); grd.addColorStop(0.09, c + ".18)"); grd.addColorStop(0.1, c + "0)"); grd.addColorStop(1, c + "0)");
-    ctx.beginPath(); ctx.arc(cx, cy, R * 1.28, 0, Math.PI * 2); ctx.fillStyle = grd; ctx.fill();
-  }
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R * 1.28, sw - 0.35, sw); ctx.closePath();
+  ctx.fillStyle = c + ".07)"; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(sw) * R * 1.28, cy + Math.sin(sw) * R * 1.28);
+  ctx.strokeStyle = c + ".35)"; ctx.lineWidth = 1.5; ctx.stroke();
 
   // inner reactor glow (pulses with CPU)
   const pulse = 0.55 + 0.25 * Math.sin(s * (1.5 + shownCpu / 25));
-  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.6);
-  glow.addColorStop(0, c + (0.22 * pulse) + ")"); glow.addColorStop(1, c + "0)");
-  ctx.beginPath(); ctx.arc(cx, cy, R * 0.6, 0, Math.PI * 2); ctx.fillStyle = glow; ctx.fill();
-  ring(cx, cy, R * 0.58, 1, 0, Math.PI * 2, c + ".5)");
+  ctx.globalAlpha = 0.22 * pulse; ctx.fillStyle = COL.c;
+  ctx.beginPath(); ctx.arc(cx, cy, R * 0.45, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 0.12 * pulse; ctx.beginPath(); ctx.arc(cx, cy, R * 0.58, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1;
+  ring(R * 0.58, 1, 0, Math.PI * 2, c + ".5)");
 
   // floating data dots
+  ctx.fillStyle = c + ".5)";
   for (let i = 0; i < 24; i++) {
-    const a = i * 2.4 + s * 0.12 * (i % 3 + 1), rr = R * (1.5 + (i % 5) * 0.08);
-    ctx.beginPath(); ctx.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.9, 1.6, 0, Math.PI * 2);
-    ctx.fillStyle = c + (0.3 + 0.4 * (i % 2)) + ")"; ctx.fill();
+    const a = i * 2.4 + s * 0.12 * (i % 3 + 1), rr = R * (1.46 + (i % 5) * 0.04);
+    ctx.fillRect(cx + Math.cos(a) * rr - 1.5, cy + Math.sin(a) * rr * 0.9 - 1.5, 3, 3);
   }
 
-  // audio visualizer in music panel
-  const vz = $("viz"), dpr = window.devicePixelRatio || 1, vw = vz.clientWidth, vh = vz.clientHeight;
-  if (vz.width !== vw * dpr) { vz.width = vw * dpr; vz.height = vh * dpr; }
-  const v = vz.getContext("2d"); v.setTransform(dpr, 0, 0, dpr, 0, 0); v.clearRect(0, 0, vw, vh);
-  const bars = 48, bw = vw / bars;
+  // audio visualizer in the music panel
+  const vw = vz.clientWidth, vh = vz.clientHeight;
+  if (vz.width !== vw) { vz.width = vw; vz.height = vh; }
+  vctx.clearRect(0, 0, vw, vh);
+  const bars = 48, bw = vw / bars, idle = Date.now() - audioAt > 3000;
   for (let i = 0; i < bars; i++) {
     let a = audio[Math.floor(i * audio.length / bars)] || 0;
-    if (Date.now() - audioAt > 3000) a = Math.max(a, 0.04 + 0.03 * Math.sin(s * 2 + i / 3)); // idle shimmer
+    if (idle) a = Math.max(a, 0.04 + 0.03 * Math.sin(s * 2 + i / 3));
     const bh = Math.max(2, Math.min(1, a) * vh);
-    v.fillStyle = i % 8 === 0 ? COL.c2 : COL.c; v.globalAlpha = .85;
-    v.fillRect(i * bw + 1, vh - bh, bw - 2, bh);
+    vctx.fillStyle = i % 8 === 0 ? COL.c2 : COL.c;
+    vctx.fillRect(i * bw + 1, vh - bh, bw - 2, bh);
   }
-  v.globalAlpha = 1;
-
-  requestAnimationFrame(frame);
 }
+function startLoop() { if (!running && !document.hidden) { running = true; last = 0; requestAnimationFrame(frame); } }
+function stopLoop() { running = false; }
+document.addEventListener("visibilitychange", () => document.hidden ? stopLoop() : startLoop());
 
 /* ---------- Lively settings ---------- */
 function livelyPropertyListener(name, val) {
   if (name === "name")  cfg.name = String(val);
-  if (name === "theme") { cfg.theme = +val; applyTheme(); }
-  if (name === "video") { cfg.video = !!val; bgv.classList.toggle("off", !cfg.video); if (cfg.video) bgv.play().catch(()=>{}); else bgv.pause(); }
+  if (name === "theme") { cfg.theme = +val; applyTheme(); buildStatic(); }
+  if (name === "video") { cfg.video = !!val; bgv.classList.toggle("off", !cfg.video); if (cfg.video) { loadBg(); bgv.play().catch(()=>{}); } else bgv.pause(); }
+  if (name === "fps")   cfg.fps = [15, 30, 60][+val] || 30;
   if (name === "speed") { cfg.speed = +val; bgv.playbackRate = cfg.speed; }
 }
 
-applyTheme();
+applyTheme(); buildStatic();
 log("N.E.X.U.S. online. Initialising system monitors...");
 setTimeout(() => log(S.live ? "Live telemetry link established." : "Awaiting Lively telemetry. Demo feed active."), 3500);
-second(); setInterval(second, 1000);
-requestAnimationFrame(frame);
+second(); setInterval(() => { if (!document.hidden) second(); }, 1000);
+startLoop();
 
 // Lively looks for these callbacks on the page's global scope
 Object.assign(window, { livelySystemInformation, livelyAudioListener, livelyCurrentTrack, livelyPropertyListener });

@@ -18,7 +18,8 @@ It runs in [Lively Wallpaper](https://github.com/rocksdanister/lively), a free a
 - **Event log** with live alerts (CPU spikes, GPU under heavy load, memory pressure, heavy downloads, low battery) plus ambient status messages.
 - **Audio channel**: the song or video currently playing (title, artist, cover) and an audio visualizer that reacts to your sound.
 - **Clock, date and a greeting** that changes with the time of day, with your name if you set it.
-- **4 colour themes** and a faint, slowed-down HUD video in the background (can be turned off).
+- **4 colour themes** and an optional faint, slowed-down HUD video in the background.
+- **Lightweight**: 30 FPS cap (15/30/60 selectable), no blur effects, only the reactor area is animated, and it stops drawing when hidden.
 - **Scales to any screen**: designed at 1920x1080 and fits 1366x768, 1536x864 (125% scaling), 2560x1440, 4K and multi-monitor setups.
 
 | Cyber magenta | Matrix green |
@@ -40,7 +41,8 @@ Right-click the wallpaper in Lively and choose **Customise**:
 |---|---|
 | Your name | Adds your name to the greeting ("GOOD EVENING, ALEX") |
 | Colour theme | Classic cyan / orange, Cyber magenta / cyan, Matrix green / blue, Gold / red |
-| Background video | Turns the faint HUD video on or off |
+| Animation frame rate | 15, 30 (default) or 60 FPS. Use 15 if you run it on several screens |
+| Background video | Turns the faint HUD video on or off (off by default; it costs extra CPU/GPU) |
 | Background video speed | 0.25x to 1x |
 
 ## Troubleshooting
@@ -50,6 +52,8 @@ Right-click the wallpaper in Lively and choose **Customise**:
 **The data freezes when a window is maximized or fullscreen.** That's Lively saving power. In Lively, open **Settings → Performance** and set **"Other application fullscreen"** to **play** instead of pause. With several monitors, set the display pause rule to **per screen**.
 
 **The GPU panel shows the wrong graphics adapter** (for example a DisplayLink USB dock). Lively reports one adapter, and on some systems it picks a virtual one. CPU, RAM and network are not affected.
+
+**My PC got slower after installing it.** Each screen runs its own copy of the wallpaper. Set **Animation frame rate** to 15 FPS, keep the background video off, and consider running the HUD on one screen only. If your extra monitors are on a USB/DisplayLink dock, any animation there costs CPU, because the dock compresses every changed frame; a static image is best on those screens. In Lively, keep **Settings → Performance → "Other application fullscreen"** on **pause**.
 
 **Why can't it show individual apps like Task Manager?** Lively only gives wallpapers system totals, not the list of running processes.
 
