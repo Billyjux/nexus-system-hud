@@ -1,0 +1,14 @@
+{
+  "AppVersion": "1.0.0.0",
+  "Title": "N.E.X.U.S. System HUD",
+  "Thumbnail": "thumbnail.jpg",
+  "Preview": null,
+  "Desc": "Sci-fi HUD wallpaper showing live CPU, GPU, RAM, network, battery, now playing music and an audio visualizer, with an animated reactor core and event log.",
+  "Author": "Billy Jux",
+  "License": "MIT",
+  "Contact": "https://github.com/Billyjux/nexus-system-hud",
+  "Type": 1,
+  "FileName": "index.html",
+  "Arguments": "--system-information --system-nowplaying --audio",
+  "IsAbsolutePath": false
+}

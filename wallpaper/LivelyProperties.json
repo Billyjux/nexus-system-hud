@@ -1,0 +1,26 @@
+{
+  "name": {
+    "type": "textbox",
+    "value": "",
+    "text": "Your name (for the greeting, optional)"
+  },
+  "theme": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Colour theme",
+    "items": [ "Classic cyan / orange", "Cyber magenta / cyan", "Matrix green / blue", "Gold / red" ]
+  },
+  "video": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Faint HUD video in the background (streams from Pexels)"
+  },
+  "speed": {
+    "type": "slider",
+    "value": 0.5,
+    "text": "Background video speed",
+    "min": 0.25,
+    "max": 1,
+    "step": 0.05
+  }
+}

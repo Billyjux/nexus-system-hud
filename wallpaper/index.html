@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<!--
+  N.E.X.U.S. System HUD - live PC stats wallpaper for Lively Wallpaper
+  https://github.com/Billyjux/nexus-system-hud  (MIT License)
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>N.E.X.U.S. System HUD</title>
+<style>
+  :root { --c: #00e5ff; --c2: #ff8a00; --dim: rgba(0,229,255,.35); --bg: #01060d; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--c);
+    font-family: "Bahnschrift", "Segoe UI", sans-serif; cursor: default; user-select: none; }
+  #bgv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .16;
+    filter: blur(1.5px) saturate(1.2) hue-rotate(var(--hue, 0deg)); transition: opacity 1s; }
+  #bgv.off { opacity: 0; }
+  #ui { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; pointer-events: none; }
+  #fx { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .scan { position: absolute; inset: 0; pointer-events: none; opacity: .10;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,.9) 0 1px, transparent 1px 3px); }
+  .vign { position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.75) 100%); }
+
+  .panel { position: absolute; border: 1px solid var(--dim); background: rgba(0,20,30,.35);
+    box-shadow: inset 0 0 30px rgba(0,229,255,.06); padding: 14px 18px; backdrop-filter: blur(2px); }
+  .panel::before, .panel::after { content: ""; position: absolute; width: 14px; height: 14px; border: 2px solid var(--c); }
+  .panel::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
+  .panel::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
+  .ttl { font: 600 12px "Consolas", monospace; letter-spacing: 4px; color: var(--c2); margin-bottom: 10px;
+    display: flex; justify-content: space-between; }
+  .ttl i { font-style: normal; color: var(--dim); }
+  .mono { font-family: "Consolas", monospace; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 0 2px; }
+  .lbl { font: 12px "Consolas", monospace; letter-spacing: 3px; opacity: .8; }
+  .val { font-size: 26px; font-weight: 300; text-shadow: 0 0 10px var(--c); }
+  .val small { font-size: 13px; opacity: .7; margin-left: 3px; }
+  .sub { font: 11px "Consolas", monospace; opacity: .55; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { height: 6px; background: rgba(0,229,255,.12); margin: 6px 0 8px; position: relative; overflow: hidden; }
+  .bar b { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--c); box-shadow: 0 0 10px var(--c); transition: width .8s ease; }
+  .bar.hot b { background: var(--c2); box-shadow: 0 0 10px var(--c2); }
+  canvas.g { width: 100%; height: 54px; display: block; }
+
+  #left  { left: 40px;  top: 170px; width: 340px; }
+  #right { right: 40px; top: 230px; width: 340px; }
+  #log   { left: 40px;  bottom: 70px; width: 420px; height: 190px; overflow: hidden; }
+  #music { right: 40px; bottom: 70px; width: 420px; }
+
+  #clock { position: absolute; right: 44px; top: 34px; text-align: right; }
+  #time { font-size: 86px; font-weight: 200; line-height: 1; letter-spacing: 3px; color: #e8fdff; text-shadow: 0 0 22px var(--c); }
+  #date { font: 600 14px "Consolas", monospace; letter-spacing: 6px; color: var(--c); margin-top: 8px; text-transform: uppercase; }
+
+  #brand { position: absolute; left: 44px; top: 38px; }
+  #brand h1 { margin: 0; font: 600 30px "Bahnschrift", sans-serif; letter-spacing: 12px; color: #e8fdff; text-shadow: 0 0 16px var(--c); }
+  #brand p { margin: 6px 0 0; font: 13px "Consolas", monospace; letter-spacing: 3px; color: var(--c2); }
+  #brand .st { color: var(--c); opacity: .7; font-size: 11px; margin-top: 4px; }
+
+  #core { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
+  #coreVal { font-size: 92px; font-weight: 200; color: #e8fdff; text-shadow: 0 0 24px var(--c); line-height: 1; }
+  #coreVal small { font-size: 34px; }
+  #coreLbl { font: 600 13px "Consolas", monospace; letter-spacing: 6px; color: var(--c2); margin-top: 6px; }
+  #coreSub { font: 11px "Consolas", monospace; letter-spacing: 3px; opacity: .6; margin-top: 4px; }
+
+  #logLines { font: 12px/1.7 "Consolas", monospace; }
+  #logLines div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: in .5s ease; }
+  #logLines .t { color: var(--dim); margin-right: 8px; }
+  #logLines .w { color: var(--c2); }
+  @keyframes in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+
+  #np { display: flex; gap: 14px; align-items: center; }
+  #art { width: 64px; height: 64px; border: 1px solid var(--dim); background: rgba(0,229,255,.08) center/cover; flex: none; }
+  #trk { font-size: 18px; color: #e8fdff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #art2 { font: 12px "Consolas", monospace; opacity: .7; letter-spacing: 2px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #viz { width: 100%; height: 60px; display: block; margin-top: 10px; }
+
+  #ticker { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font: 11px "Consolas", monospace;
+    letter-spacing: 5px; color: var(--dim); }
+  #demo { color: var(--c2); }
+</style>
+</head>
+<body>
+<video id="bgv" muted playsinline loop preload="auto"></video>
+<canvas id="fx"></canvas>
+<div class="vign"></div>
+
+<div id="ui">
+<div id="brand">
+  <h1>N.E.X.U.S.</h1>
+  <p id="greet">GOOD EVENING</p>
+  <div class="st mono" id="stline">ALL SYSTEMS NOMINAL</div>
+</div>
+
+<div id="clock"><div id="time">--:--</div><div id="date"></div></div>
+
+<div id="core">
+  <div id="coreVal">--<small>%</small></div>
+  <div id="coreLbl">CPU CORE LOAD</div>
+  <div id="coreSub" class="mono">CORE REACTOR // STABLE</div>
+</div>
+
+<div id="left" class="panel">
+  <div class="ttl">PROCESSOR <i>01</i></div>
+  <div class="sub" id="cpuName">CPU</div>
+  <div class="row"><span class="lbl">LOAD</span><span class="val" id="cpuV">--<small>%</small></span></div>
+  <div class="bar" id="cpuB"><b></b></div>
+  <canvas class="g" id="cpuG"></canvas>
+  <div class="ttl" style="margin-top:16px">GRAPHICS <i>02</i></div>
+  <div class="sub" id="gpuName">GPU</div>
+  <div class="row"><span class="lbl">3D LOAD</span><span class="val" id="gpuV">--<small>%</small></span></div>
+  <div class="bar" id="gpuB"><b></b></div>
+  <canvas class="g" id="gpuG"></canvas>
+</div>
+
+<div id="right" class="panel">
+  <div class="ttl">MEMORY <i>03</i></div>
+  <div class="row"><span class="lbl">RAM USED</span><span class="val" id="ramV">--<small>GB</small></span></div>
+  <div class="sub" id="ramSub">-- GB TOTAL</div>
+  <div class="bar" id="ramB"><b></b></div>
+  <canvas class="g" id="ramG"></canvas>
+  <div class="ttl" style="margin-top:16px">NETWORK <i>04</i></div>
+  <div class="sub" id="netName">ADAPTER</div>
+  <div class="row"><span class="lbl">&#9660; DOWN</span><span class="val" id="dnV">--<small>Mb/s</small></span></div>
+  <div class="row"><span class="lbl">&#9650; UP</span><span class="val" id="upV">--<small>Mb/s</small></span></div>
+  <canvas class="g" id="netG"></canvas>
+  <div class="ttl" style="margin-top:16px">POWER <i>05</i></div>
+  <div class="row"><span class="lbl" id="batL">BATTERY</span><span class="val" id="batV">--<small>%</small></span></div>
+  <div class="bar" id="batB"><b></b></div>
+</div>
+
+<div id="log" class="panel">
+  <div class="ttl">EVENT LOG <i id="upt">T+00:00:00</i></div>
+  <div id="logLines"></div>
+</div>
+
+<div id="music" class="panel">
+  <div class="ttl">AUDIO CHANNEL <i id="npState">IDLE</i></div>
+  <div id="np">
+    <div id="art"></div>
+    <div style="min-width:0;flex:1">
+      <div id="trk">No media playing</div>
+      <div id="art2">STANDING BY</div>
+    </div>
+  </div>
+  <canvas id="viz"></canvas>
+</div>
+
+<div id="ticker">SECURE LINK // <span id="feed">LIVE SYSTEM FEED</span></div>
+</div>
+<div class="scan"></div>
+
+<script>
+(() => {
+/* ---------- scale the 1920x1080 layout to the real screen (e.g. 1536x864 at 125% Windows scaling) ---------- */
+const ui = document.getElementById("ui");
+function fit() {
+  const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+  ui.style.transform = `translate(${(innerWidth - 1920 * k) / 2}px, ${(innerHeight - 1080 * k) / 2}px) scale(${k})`;
+}
+addEventListener("resize", fit); fit();
+
+/* ---------- settings (Lively "Customise") ---------- */
+const cfg = { name: "", video: true, theme: 0, speed: 0.5 };
+const THEMES = [ ["#00e5ff", "#ff8a00", 0], ["#ff2bd6", "#00e5ff", 270], ["#39ff9e", "#00c8ff", 300], ["#ffb000", "#ff3b3b", 160] ];
+
+function applyTheme() {
+  const [c, c2, hue] = THEMES[cfg.theme] || THEMES[0];
+  const r = document.documentElement.style;
+  r.setProperty("--c", c); r.setProperty("--c2", c2); r.setProperty("--hue", hue + "deg");
+  const [R, G, B] = [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16));
+  r.setProperty("--dim", `rgba(${R},${G},${B},.35)`);
+  COL.c = c; COL.c2 = c2; COL.rgb = `${R},${G},${B}`;
+}
+const COL = { c: "#00e5ff", c2: "#ff8a00", rgb: "0,229,255" };
+
+/* ---------- background HUD video (slow, faint) ---------- */
+const HUD_REMOTE = "https://videos.pexels.com/video-files/30744462/13151650_1920_1080_30fps.mp4";
+const bgv = document.getElementById("bgv");
+(function loadBg() {
+  const srcs = ["clips/hud_interface.mp4", HUD_REMOTE]; let i = 0;
+  bgv.onerror = () => { if (++i < srcs.length) { bgv.src = srcs[i]; bgv.load(); } };
+  bgv.oncanplay = () => { bgv.playbackRate = cfg.speed; bgv.play().catch(()=>{}); };
+  bgv.src = srcs[0];
+})();
+
+/* ---------- data ---------- */
+const N = 90;                       // history points
+const H = { cpu: [], gpu: [], ram: [], dn: [], up: [] };
+const S = { cpu: 0, gpu: 0, ramUsed: 0, ramTot: 0, dn: 0, up: 0, cpuName: "", gpuName: "", net: "", live: false, lastData: 0 };
+function push(a, v) { a.push(v); if (a.length > N) a.shift(); }
+
+// Lively calls this about once a second when "--system-information" is enabled
+function livelySystemInformation(data) {
+  let d; try { d = JSON.parse(data); } catch (e) { return; }
+  S.live = true; S.lastData = Date.now();
+  S.cpu = +d.CurrentCpu || 0;
+  S.gpu = +d.CurrentGpu3D || 0;
+  S.ramTot = (+d.TotalRam || 0) / 1024;                        // MB -> GB
+  S.ramUsed = Math.max(0, S.ramTot - (+d.CurrentRamAvail || 0) / 1024);
+  S.dn = (+d.CurrentNetDown || 0) * 8 / 1e6;                    // bytes/s -> Mb/s
+  S.up = (+d.CurrentNetUp || 0) * 8 / 1e6;
+  S.cpuName = d.NameCpu || ""; S.gpuName = d.NameGpu || ""; S.net = d.NameNetCard || "";
+}
+
+// Demo values when not running inside Lively (e.g. opened in a browser)
+let demoT = 0;
+function demoTick() {
+  if (S.live && Date.now() - S.lastData < 5000) return;
+  demoT += 1;
+  const n = (a, b) => a + Math.random() * b;
+  S.cpu = Math.max(2, Math.min(99, 22 + 14 * Math.sin(demoT / 9) + n(-6, 12) + (Math.random() < .05 ? 40 : 0)));
+  S.gpu = Math.max(1, Math.min(99, 12 + 10 * Math.sin(demoT / 13 + 1) + n(-4, 8)));
+  S.ramTot = 16; S.ramUsed = 7.4 + 1.2 * Math.sin(demoT / 30) + n(0, .3);
+  S.dn = Math.max(0, 6 + 5 * Math.sin(demoT / 7) + n(-2, 4)); S.up = Math.max(0, 1 + n(0, 1.2));
+  S.cpuName = "DEMO MODE // OPEN IN LIVELY FOR LIVE DATA"; S.gpuName = "DEMO GPU"; S.net = "DEMO ADAPTER";
+}
+
+/* ---------- now playing + audio (Lively) ---------- */
+let audio = new Array(128).fill(0), audioAt = 0;
+function livelyAudioListener(arr) { audio = arr; audioAt = Date.now(); }
+function livelyCurrentTrack(data) {
+  let t = null; try { t = JSON.parse(data); } catch (e) {}
+  const trk = document.getElementById("trk"), ar = document.getElementById("art2"), art = document.getElementById("art");
+  if (!t) { trk.textContent = "No media playing"; ar.textContent = "STANDING BY"; art.style.backgroundImage = ""; npState("IDLE"); return; }
+  trk.textContent = t.Title || "Unknown track";
+  ar.textContent = (t.Artist || t.AlbumArtist || "Unknown artist").toUpperCase();
+  art.style.backgroundImage = t.Thumbnail ? `url(data:image/png;base64,${t.Thumbnail})` : "";
+  npState("PLAYING"); log(`Audio stream: ${t.Title || "track"} — ${t.Artist || ""}`);
+}
+function npState(s) { document.getElementById("npState").textContent = s; }
+
+/* ---------- battery (browser API) ---------- */
+let bat = null;
+if (navigator.getBattery) navigator.getBattery().then(b => { bat = b; }).catch(()=>{});
+
+/* ---------- event log ---------- */
+const start = Date.now();
+const lines = document.getElementById("logLines");
+function log(msg, warn) {
+  const d = new Date(), t = d.toTimeString().slice(0, 8);
+  const el = document.createElement("div");
+  el.innerHTML = `<span class="t">[${t}]</span><span class="${warn ? "w" : ""}"></span>`;
+  el.lastChild.textContent = msg;
+  lines.appendChild(el);
+  while (lines.children.length > 8) lines.removeChild(lines.firstChild);
+}
+let lastWarn = {}, lastRoutine = 0;
+const ROUTINE = ["Diagnostics complete. All systems nominal.", "Thermal regulation within limits.", "Memory sectors defragmented.",
+  "Firewall perimeter secure.", "Satellite uplink synchronised.", "Background services stable.", "Scanning network traffic... clean.",
+  "Power distribution optimal.", "Neural net idle. Awaiting instructions."];
+function checkEvents() {
+  const now = Date.now(), cool = k => !lastWarn[k] || now - lastWarn[k] > 30000;
+  if (S.cpu > 80 && cool("cpu")) { lastWarn.cpu = now; log(`CPU load spike detected: ${S.cpu.toFixed(0)}%`, 1); }
+  if (S.gpu > 80 && cool("gpu")) { lastWarn.gpu = now; log(`GPU under heavy load: ${S.gpu.toFixed(0)}%`, 1); }
+  if (S.ramTot && S.ramUsed / S.ramTot > .85 && cool("ram")) { lastWarn.ram = now; log(`Memory pressure high: ${(100 * S.ramUsed / S.ramTot).toFixed(0)}% in use`, 1); }
+  if (S.dn > 50 && cool("net")) { lastWarn.net = now; log(`Heavy download in progress: ${S.dn.toFixed(1)} Mb/s`); }
+  if (bat && !bat.charging && bat.level < .2 && cool("bat")) { lastWarn.bat = now; log(`Battery low: ${Math.round(bat.level * 100)}%. Recommend charging.`, 1); }
+  if (now - lastRoutine > 20000) { lastRoutine = now; log(ROUTINE[Math.floor(Math.random() * ROUTINE.length)]); }
+}
+
+/* ---------- UI update (1/s) ---------- */
+const $ = id => document.getElementById(id);
+function setBar(id, f, hot) { const b = $(id); b.firstChild.style.width = Math.min(100, f * 100) + "%"; b.classList.toggle("hot", !!hot); }
+function greet(h) { return h < 5 ? "WORKING LATE" : h < 12 ? "GOOD MORNING" : h < 18 ? "GOOD AFTERNOON" : "GOOD EVENING"; }
+
+function second() {
+  demoTick();
+  push(H.cpu, S.cpu); push(H.gpu, S.gpu); push(H.ram, S.ramTot ? S.ramUsed / S.ramTot * 100 : 0);
+  push(H.dn, S.dn); push(H.up, S.up);
+
+  const d = new Date();
+  $("time").textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  $("date").textContent = d.toLocaleDateString(undefined, { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
+  $("greet").textContent = cfg.name ? `${greet(d.getHours())}, ${cfg.name.toUpperCase()}` : greet(d.getHours());
+
+  $("coreVal").innerHTML = `${S.cpu.toFixed(0)}<small>%</small>`;
+  $("coreSub").textContent = S.cpu > 80 ? "CORE REACTOR // HIGH OUTPUT" : "CORE REACTOR // STABLE";
+  $("cpuV").innerHTML = `${S.cpu.toFixed(1)}<small>%</small>`; setBar("cpuB", S.cpu / 100, S.cpu > 80);
+  $("gpuV").innerHTML = `${S.gpu.toFixed(1)}<small>%</small>`; setBar("gpuB", S.gpu / 100, S.gpu > 80);
+  $("cpuName").textContent = S.cpuName || "CPU"; $("gpuName").textContent = S.gpuName || "GPU";
+  $("ramV").innerHTML = `${S.ramUsed.toFixed(1)}<small>GB</small>`;
+  $("ramSub").textContent = `${S.ramTot.toFixed(1)} GB TOTAL // ${S.ramTot ? (100 * S.ramUsed / S.ramTot).toFixed(0) : "--"}% IN USE`;
+  setBar("ramB", S.ramTot ? S.ramUsed / S.ramTot : 0, S.ramTot && S.ramUsed / S.ramTot > .85);
+  $("netName").textContent = S.net || "ADAPTER";
+  $("dnV").innerHTML = `${S.dn.toFixed(1)}<small>Mb/s</small>`; $("upV").innerHTML = `${S.up.toFixed(1)}<small>Mb/s</small>`;
+  if (bat) {
+    $("batV").innerHTML = `${Math.round(bat.level * 100)}<small>%</small>`;
+    $("batL").textContent = bat.charging ? "BATTERY // CHARGING" : "BATTERY";
+    setBar("batB", bat.level, !bat.charging && bat.level < .2);
+  } else { $("batV").innerHTML = `AC<small>POWER</small>`; setBar("batB", 1); }
+
+  const up = Math.floor((Date.now() - start) / 1000);
+  $("upt").textContent = "T+" + [up / 3600, up / 60 % 60, up % 60].map(x => String(Math.floor(x)).padStart(2, "0")).join(":");
+  const busy = S.cpu > 80 || S.gpu > 80;
+  $("stline").textContent = busy ? "HEAVY WORKLOAD DETECTED" : "ALL SYSTEMS NOMINAL";
+  $("feed").textContent = S.live && Date.now() - S.lastData < 5000 ? "LIVE SYSTEM FEED" : "DEMO FEED // NO LIVE DATA";
+  if (Date.now() - audioAt > 3000) audio = audio.map(v => v * .8);
+  checkEvents();
+  drawGraphs();
+}
+
+/* ---------- graphs ---------- */
+function graph(id, series, max, colors) {
+  const cv = $(id), dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  g.strokeStyle = `rgba(${COL.rgb},.12)`; g.lineWidth = 1;
+  for (let y = 0; y <= 3; y++) { g.beginPath(); g.moveTo(0, y * h / 3 + .5); g.lineTo(w, y * h / 3 + .5); g.stroke(); }
+  const m = max || Math.max(1, ...series.flat()) * 1.2;
+  series.forEach((s, k) => {
+    if (s.length < 2) return;
+    g.beginPath();
+    s.forEach((v, i) => { const x = w - (s.length - 1 - i) * (w / (N - 1)), y = h - (v / m) * (h - 2) - 1; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.strokeStyle = colors[k]; g.lineWidth = 1.6; g.shadowColor = colors[k]; g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0;
+    if (k === 0) { g.lineTo(w, h); g.lineTo(w - (s.length - 1) * (w / (N - 1)), h); g.closePath(); g.fillStyle = `rgba(${COL.rgb},.08)`; g.fill(); }
+  });
+}
+function drawGraphs() {
+  graph("cpuG", [H.cpu], 100, [COL.c]);
+  graph("gpuG", [H.gpu], 100, [COL.c]);
+  graph("ramG", [H.ram], 100, [COL.c]);
+  graph("netG", [H.dn, H.up], 0, [COL.c, COL.c2]);
+}
+
+/* ---------- animated HUD canvas (core reactor, rings, radar) ---------- */
+const fx = $("fx"), ctx = fx.getContext("2d");
+function resize() { const dpr = window.devicePixelRatio || 1; fx.width = innerWidth * dpr; fx.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+addEventListener("resize", resize); resize();
+let shownCpu = 0;
+function ring(cx, cy, r, w, a0, a1, color, blur) {
+  ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.strokeStyle = color; ctx.lineWidth = w;
+  ctx.shadowColor = color; ctx.shadowBlur = blur || 0; ctx.stroke(); ctx.shadowBlur = 0;
+}
+function frame(t) {
+  const W = innerWidth, Hh = innerHeight, cx = W / 2, cy = Hh / 2, s = t / 1000;
+  ctx.clearRect(0, 0, W, Hh);
+  const c = `rgba(${COL.rgb},`, R = Math.min(W, Hh) * 0.27;
+  shownCpu += (S.cpu - shownCpu) * 0.05;
+
+  // faint grid
+  ctx.strokeStyle = c + ".04)"; ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, Hh); ctx.stroke(); }
+  for (let y = 0; y < Hh; y += 48) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); ctx.stroke(); }
+
+  // outer tick ring (slow spin)
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(s * 0.05);
+  for (let i = 0; i < 120; i++) {
+    const a = i / 120 * Math.PI * 2, long = i % 10 === 0;
+    ctx.beginPath(); ctx.moveTo(Math.cos(a) * (R * 1.32), Math.sin(a) * (R * 1.32));
+    ctx.lineTo(Math.cos(a) * (R * (long ? 1.4 : 1.36)), Math.sin(a) * (R * (long ? 1.4 : 1.36)));
+    ctx.strokeStyle = c + (long ? ".7)" : ".3)"); ctx.lineWidth = long ? 2 : 1; ctx.stroke();
+  }
+  ctx.restore();
+
+  // segmented rings rotating in opposite directions
+  for (let k = 0; k < 3; k++) {
+    const rr = R * (1.18 - k * 0.12), seg = [6, 10, 3][k], dir = k % 2 ? -1 : 1, sp = [0.15, 0.25, 0.4][k];
+    for (let i = 0; i < seg; i++) {
+      const a0 = dir * s * sp + i * Math.PI * 2 / seg, a1 = a0 + Math.PI * 2 / seg * [0.7, 0.5, 0.6][k];
+      ring(cx, cy, rr, [3, 2, 6][k], a0, a1, c + [".55)", ".35)", ".8)"][k], k === 2 ? 12 : 0);
+    }
+  }
+
+  // CPU gauge arc (orange) + GPU gauge arc
+  ring(cx, cy, R * 0.78, 10, -Math.PI / 2, Math.PI * 1.5, c + ".10)");
+  ring(cx, cy, R * 0.78, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * shownCpu / 100, COL.c2, 18);
+  ring(cx, cy, R * 0.68, 4, -Math.PI / 2, Math.PI * 1.5, c + ".08)");
+  ring(cx, cy, R * 0.68, 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * S.gpu / 100, COL.c, 10);
+
+  // radar sweep
+  const sw = s * 0.9 % (Math.PI * 2);
+  const grd = ctx.createConicGradient ? ctx.createConicGradient(sw - 0.6, cx, cy) : null;
+  if (grd) {
+    grd.addColorStop(0, c + "0)"); grd.addColorStop(0.09, c + ".18)"); grd.addColorStop(0.1, c + "0)"); grd.addColorStop(1, c + "0)");
+    ctx.beginPath(); ctx.arc(cx, cy, R * 1.28, 0, Math.PI * 2); ctx.fillStyle = grd; ctx.fill();
+  }
+
+  // inner reactor glow (pulses with CPU)
+  const pulse = 0.55 + 0.25 * Math.sin(s * (1.5 + shownCpu / 25));
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.6);
+  glow.addColorStop(0, c + (0.22 * pulse) + ")"); glow.addColorStop(1, c + "0)");
+  ctx.beginPath(); ctx.arc(cx, cy, R * 0.6, 0, Math.PI * 2); ctx.fillStyle = glow; ctx.fill();
+  ring(cx, cy, R * 0.58, 1, 0, Math.PI * 2, c + ".5)");
+
+  // floating data dots
+  for (let i = 0; i < 24; i++) {
+    const a = i * 2.4 + s * 0.12 * (i % 3 + 1), rr = R * (1.5 + (i % 5) * 0.08);
+    ctx.beginPath(); ctx.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.9, 1.6, 0, Math.PI * 2);
+    ctx.fillStyle = c + (0.3 + 0.4 * (i % 2)) + ")"; ctx.fill();
+  }
+
+  // audio visualizer in music panel
+  const vz = $("viz"), dpr = window.devicePixelRatio || 1, vw = vz.clientWidth, vh = vz.clientHeight;
+  if (vz.width !== vw * dpr) { vz.width = vw * dpr; vz.height = vh * dpr; }
+  const v = vz.getContext("2d"); v.setTransform(dpr, 0, 0, dpr, 0, 0); v.clearRect(0, 0, vw, vh);
+  const bars = 48, bw = vw / bars;
+  for (let i = 0; i < bars; i++) {
+    let a = audio[Math.floor(i * audio.length / bars)] || 0;
+    if (Date.now() - audioAt > 3000) a = Math.max(a, 0.04 + 0.03 * Math.sin(s * 2 + i / 3)); // idle shimmer
+    const bh = Math.max(2, Math.min(1, a) * vh);
+    v.fillStyle = i % 8 === 0 ? COL.c2 : COL.c; v.globalAlpha = .85;
+    v.fillRect(i * bw + 1, vh - bh, bw - 2, bh);
+  }
+  v.globalAlpha = 1;
+
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Lively settings ---------- */
+function livelyPropertyListener(name, val) {
+  if (name === "name")  cfg.name = String(val);
+  if (name === "theme") { cfg.theme = +val; applyTheme(); }
+  if (name === "video") { cfg.video = !!val; bgv.classList.toggle("off", !cfg.video); if (cfg.video) bgv.play().catch(()=>{}); else bgv.pause(); }
+  if (name === "speed") { cfg.speed = +val; bgv.playbackRate = cfg.speed; }
+}
+
+applyTheme();
+log("N.E.X.U.S. online. Initialising system monitors...");
+setTimeout(() => log(S.live ? "Live telemetry link established." : "Awaiting Lively telemetry. Demo feed active."), 3500);
+second(); setInterval(second, 1000);
+requestAnimationFrame(frame);
+
+// Lively looks for these callbacks on the page's global scope
+Object.assign(window, { livelySystemInformation, livelyAudioListener, livelyCurrentTrack, livelyPropertyListener });
+})();
+</script>
+</body>
+</html>
