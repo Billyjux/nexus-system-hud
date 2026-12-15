@@ -98,6 +98,28 @@
   #mkLbl { color: var(--dim); margin-right: 18px; font-size: 11px; letter-spacing: 4px; }
   #mkErr { color: var(--c2); margin-left: 18px; font-size: 11px; }
   #mkSrc { color: var(--dim); margin-left: 22px; font-size: 9px; letter-spacing: 2px; opacity: .8; }
+  /* study bar (top centre) */
+  #study { position: absolute; left: 440px; width: 1040px; top: 26px; display: flex; gap: 16px; }
+  #study .panel { position: relative; padding: 10px 14px 10px; flex: 1; min-width: 0; }
+  #ttBox { flex: 1.25 !important; }
+  #study .ttl { margin-bottom: 6px; }
+  #ttNow, #ttNext { font: 13px/1.75 "Consolas", monospace; color: #e8fdff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #study b { color: var(--c2); font-weight: 600; letter-spacing: 3px; margin-right: 8px; }
+  #study i { font-style: normal; color: var(--c); opacity: .7; }
+  #study em { font-style: normal; color: var(--c); margin-left: 8px; font-size: 11px; letter-spacing: 1px; }
+  #study em.hot, #dlList .hot em { color: var(--c2); }
+  #dlList div { display: flex; justify-content: space-between; gap: 10px; font: 12px/1.6 "Consolas", monospace; color: #e8fdff; }
+  #dlList span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #dlList em { margin: 0; flex: none; }
+  #dlList .crit span, #dlList .crit em { color: #ff4d6d; }
+  /* flashcard strip (bottom centre) */
+  #flash { left: 50%; transform: translateX(-50%); width: 800px; bottom: 50px; padding: 9px 16px 10px; text-align: center; }
+  #flash .ttl { margin-bottom: 4px; }
+  #fcFront, #fcBack { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  #fcFront { font-size: 16px; line-height: 1.3; color: #e8fdff; }
+  #fcBack { font: 12px/1.45 "Consolas", monospace; letter-spacing: .5px; color: var(--dim); margin-top: 3px; transition: color .6s; }
+  #fcBack.on { color: var(--c); }
+  #core { cursor: pointer; }
   #ticker { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font: 11px "Consolas", monospace;
     letter-spacing: 5px; color: var(--dim); }
   #demo { color: var(--c2); }
@@ -183,6 +205,12 @@
   </div>
 </div>
 
+<div id="study">
+  <div id="ttBox" class="panel"><div class="ttl">TIMETABLE <i id="ttSrc"></i></div><div id="ttNow"></div><div id="ttNext"></div></div>
+  <div id="dlBox" class="panel"><div class="ttl">DEADLINES <i id="dlCount"></i></div><div id="dlList"></div></div>
+</div>
+<div id="flash" class="panel"><div class="ttl">RECALL <i id="fcDeck"></i></div><div id="fcFront"></div><div id="fcBack"></div></div>
+
 <div id="mk"><span id="mkLbl">MARKETS</span><span id="mkItems">ACQUIRING MARKET FEED...</span><span id="mkErr"></span><span id="mkSrc">DATA: COINGECKO / EXCHANGERATE-API</span></div>
 <div id="ticker">SECURE LINK // <span id="feed">LIVE SYSTEM FEED</span></div>
 </div>
@@ -200,7 +228,8 @@ addEventListener("resize", fit); fit();
 
 /* ---------- settings (Lively "Customise") ---------- */
 const cfg = { name: "", video: false, theme: 0, speed: 0.5, fps: 30,
-  weather: true, city: "", units: 0, markets: true, coins: "bitcoin,ethereum,pax-gold", pairs: "EUR/USD,GBP/USD", bass: true };
+  weather: true, city: "", units: 0, markets: true, coins: "bitcoin,ethereum,pax-gold", pairs: "EUR/USD,GBP/USD", bass: true,
+  studyUrl: "", timetable: false, deadlines: false, flashcards: false, deck: "", cardSec: 60, focus: false, focusLen: 25 };
 // [main colour, accent colour, video hue shift]
 const THEMES = [ ["#00e5ff", "#ff8a00", 0], ["#ff2bd6", "#00e5ff", 270], ["#39ff9e", "#00c8ff", 300], ["#ffb000", "#ff3b3b", 160],
                  ["#ff3b4e", "#ffc400", 150], ["#a78bff", "#ff5cc8", 240], ["#e8f6ff", "#38b6ff", 0], ["#ff6a2b", "#00e5ff", 180] ];
@@ -327,8 +356,19 @@ function second() {
   $("date").textContent = d.toLocaleDateString(undefined, { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
   $("greet").textContent = cfg.name ? `${greet(d.getHours())}, ${cfg.name.toUpperCase()}` : greet(d.getHours());
 
-  $("coreVal").innerHTML = `${S.cpu.toFixed(0)}<small>%</small>`;
-  $("coreSub").textContent = S.cpu > 80 ? "CORE REACTOR // HIGH OUTPUT" : "CORE REACTOR // STABLE";
+  const ff = typeof focusFrac === "function" ? focusFrac() : null;
+  if (ff !== null) {
+    const left = Math.max(0, Math.ceil((FT.end - Date.now()) / 1000));
+    $("coreVal").innerHTML = `${Math.floor(left / 60)}<small>:${String(left % 60).padStart(2, "0")}</small>`;
+    $("coreLbl").textContent = FT.mode === "work" ? `FOCUS SESSION ${FT.n + 1}` : "BREAK // RECHARGE";
+    $("coreSub").textContent = `CPU ${S.cpu.toFixed(0)}%  //  CLICK OR CUSTOMISE TO STOP`;
+  } else {
+    $("coreVal").innerHTML = `${S.cpu.toFixed(0)}<small>%</small>`;
+    $("coreLbl").textContent = "CPU CORE LOAD";
+    const fs = cfg.focus ? focusStats() : null;
+    $("coreSub").textContent = fs && fs.today && d.getSeconds() % 10 >= 5 ? `FOCUS TODAY ${fs.today} MIN  //  STREAK ${fs.streak} D`
+      : S.cpu > 80 ? "CORE REACTOR // HIGH OUTPUT" : "CORE REACTOR // STABLE";
+  }
   $("cpuV").innerHTML = `${S.cpu.toFixed(1)}<small>%</small>`; setBar("cpuB", S.cpu / 100, S.cpu > 80);
   $("gpuV").innerHTML = `${S.gpu.toFixed(1)}<small>%</small>`; setBar("gpuB", S.gpu / 100, S.gpu > 80);
   $("cpuName").textContent = S.cpuName || "CPU"; $("gpuName").textContent = S.gpuName || "GPU";
@@ -448,7 +488,8 @@ function frame(t) {
 
   // CPU gauge arc + GPU gauge arc
   ring(R * 0.78, 10, -Math.PI / 2, Math.PI * 1.5, c + ".10)");
-  ring(R * 0.78, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * shownCpu / 100, COL.c2, true);
+  const ffr = focusFrac();
+  ring(R * 0.78, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (ffr === null ? shownCpu / 100 : ffr), ffr !== null && FT.mode === "break" ? COL.c : COL.c2, true);
   ring(R * 0.68, 4, -Math.PI / 2, Math.PI * 1.5, c + ".08)");
   ring(R * 0.68, 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * S.gpu / 100, COL.c, true);
 
@@ -655,7 +696,188 @@ function modulesTick() {
   if (cfg.markets && now >= MK.fxNext) { MK.fxNext = now + 60e3; refreshFx(); }
   if (cfg.weather && new Date().getSeconds() === 0) drawSun();
 }
-setInterval(modulesTick, 1000);
+setInterval(() => { modulesTick(); if (!document.hidden) studyTick(); }, 1000);
+
+/* =====================================================================
+   STUDY MODULES (v1.3): timetable, deadlines, flashcards, focus timer.
+   Data comes from study.js in the wallpaper folder, or from an online copy
+   (e.g. a GitHub Gist "Raw" link) that is re-read every 10 minutes.
+   ===================================================================== */
+const DAYS = { sun: 0, dim: 0, mon: 1, lun: 1, tue: 2, mar: 2, wed: 3, mer: 3, thu: 4, jeu: 4, fri: 5, ven: 5, sat: 6, sam: 6 };
+const DAYNAME = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+const ST = { data: null, src: "", err: "", next: 0, card: null, cardAt: 0, order: [], alerted: {} };
+const studyOn = () => cfg.timetable || cfg.deadlines || cfg.flashcards || cfg.focus;
+const toMin = s => { const m = String(s || "").match(/(\d{1,2})\s*[:hH]\s*(\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
+const hhmm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+
+function parseStudy(text) {
+  const t = text.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/^STUDY\s*=\s*/, "").replace(/;\s*$/, "");
+  return JSON.parse(t);
+}
+function normalizeStudy(d) {
+  const tt = (d.timetable || []).map(x => ({ day: DAYS[String(x.day || "").slice(0, 3).toLowerCase()], s: toMin(x.start), e: toMin(x.end),
+    course: String(x.course || "CLASS"), room: String(x.room || "") })).filter(x => x.day != null && x.s != null && x.e != null);
+  const dl = (d.deadlines || []).map(x => {
+    const dt = new Date(String(x.date) + "T00:00"); if (isNaN(dt)) return null;
+    const t = toMin(x.time); dt.setMinutes(t == null ? 23 * 60 + 59 : t);
+    return { title: String(x.title || "DEADLINE"), at: dt.getTime() };
+  }).filter(Boolean).sort((a, b) => a.at - b.at);
+  const fc = (d.flashcards || []).filter(x => x && x.front).map(x => ({ deck: String(x.deck || ""), front: String(x.front), back: String(x.back || "") }));
+  const f = d.focus || {};
+  return { tt, dl, fc, focus: { work: +f.work || 25, brk: +f.break || 5, long: +f.longBreak || 15, every: +f.longEvery || 4 } };
+}
+// study.js is loaded as a script element: this also works when the wallpaper runs from a local file (file://)
+function loadLocalStudy() {
+  return new Promise(res => {
+    const s = document.createElement("script"); s.src = "study.js?t=" + Date.now();
+    s.onload = () => { s.remove(); res(window.STUDY || null); };
+    s.onerror = () => { s.remove(); res(null); };
+    document.head.appendChild(s);
+  });
+}
+async function refreshStudy() {
+  if (!studyOn()) return;
+  let d = null, src = "", linkFailed = false;
+  const url = cfg.studyUrl.trim();
+  if (url) {
+    try { const r = await fetch(url + (url.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
+          if (!r.ok) throw 0; d = parseStudy(await r.text()); src = "LINK"; }
+    catch (e) { linkFailed = true; }
+  }
+  if (!d) { const local = await loadLocalStudy(); if (local) { d = local; src = "FILE"; } }
+  if (d) {
+    const first = !ST.data;
+    ST.data = normalizeStudy(d); ST.src = src;
+    ST.err = linkFailed ? "LINK FAILED - USING study.js" : "";
+    if (first) log(`Study data loaded (${src === "LINK" ? "online" : "study.js"}): ${ST.data.tt.length} classes, ${ST.data.dl.length} deadlines, ${ST.data.fc.length} cards`);
+  } else if (!ST.data) ST.err = linkFailed ? "STUDY LINK FAILED" : "NO STUDY DATA - EDIT study.js";
+  ST.next = Date.now() + 10 * 60e3;
+  renderStudy();
+}
+
+/* ---- timetable: NOW / NEXT ---- */
+function nowNext() {
+  const d = new Date(), wd = d.getDay(), m = d.getHours() * 60 + d.getMinutes(), tt = ST.data.tt;
+  const cur = tt.find(c => c.day === wd && m >= c.s && m < c.e) || null;
+  let next = null, inMin = 1e9;
+  for (const c of tt) {
+    if (c === cur) continue;
+    let delta = ((c.day - wd + 7) % 7) * 1440 + c.s - m;
+    if (delta <= 0) delta += 7 * 1440;
+    if (delta < inMin) { inMin = delta; next = c; }
+  }
+  return { cur, next, inMin, m };
+}
+function whenText(c, inMin) {
+  if (inMin < 60) return `IN ${inMin} MIN`;
+  if (inMin < 12 * 60) return `IN ${Math.floor(inMin / 60)} H ${String(inMin % 60).padStart(2, "0")}`;
+  const days = Math.floor((inMin + new Date().getHours() * 60 + new Date().getMinutes()) / 1440);
+  return (days === 1 ? "TOMORROW " : DAYNAME[c.day] + " ") + hhmm(c.s);
+}
+const esc = s => s.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+
+/* ---- deadlines ---- */
+function leftText(ms) {
+  const h = ms / 3600e3;
+  if (h < 1) return Math.max(1, Math.round(ms / 60e3)) + " MIN";
+  if (h < 48) return Math.floor(h) + " H";
+  return Math.floor(h / 24) + " DAYS";
+}
+
+/* ---- flashcards: question first, answer revealed halfway through ---- */
+function pickCard() {
+  const decks = cfg.deck.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+  const pool = ST.data.fc.filter(c => !decks.length || decks.includes(c.deck.toLowerCase()));
+  if (!pool.length) { ST.card = null; return; }
+  if (!ST.order.length) { ST.order = pool.map((_, i) => i).sort(() => Math.random() - .5); }
+  ST.card = pool[ST.order.pop() % pool.length]; ST.cardAt = Date.now();
+}
+
+/* ---- focus timer (Pomodoro) + stats saved on this PC ---- */
+const FT = { mode: "idle", end: 0, dur: 0, n: 0 };
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function loadStats() { try { return JSON.parse(localStorage.getItem("nexus.focus") || "{}"); } catch (e) { return {}; } }
+function saveStats(s) { try { localStorage.setItem("nexus.focus", JSON.stringify(s)); } catch (e) {} }
+function addFocusMinutes(min) { const s = loadStats(); s[dayKey()] = (s[dayKey()] || 0) + min; saveStats(s); }
+function focusStats() {
+  const s = loadStats(), today = s[dayKey()] || 0; let streak = 0;
+  const d = new Date(); if (!today) d.setDate(d.getDate() - 1);
+  while (s[dayKey(d)] > 0) { streak++; d.setDate(d.getDate() - 1); }
+  return { today: Math.round(today), streak };
+}
+function focusPlan() { return (ST.data && ST.data.focus) || { work: 25, brk: 5, long: 15, every: 4 }; }
+function startPhase(mode) {
+  const f = focusPlan();
+  const min = mode === "work" ? (cfg.focusLen || f.work) : (FT.n > 0 && FT.n % f.every === 0 ? f.long : f.brk);
+  FT.mode = mode; FT.dur = min * 60e3; FT.end = Date.now() + FT.dur;
+  log(mode === "work" ? `Focus session ${FT.n + 1} started: ${min} min. Distractions off.` : `Break: ${min} min. Step away from the screen.`);
+}
+function focusToggle() {
+  if (!cfg.focus) return;
+  if (FT.mode === "idle") startPhase("work");
+  else { if (FT.mode === "work") { const done = (Date.now() - (FT.end - FT.dur)) / 60e3; if (done >= 1) addFocusMinutes(Math.round(done)); } FT.mode = "idle"; log("Focus timer stopped."); }
+}
+function focusTick() {
+  if (FT.mode === "idle" || Date.now() < FT.end) return;
+  if (FT.mode === "work") { FT.n++; addFocusMinutes(FT.dur / 60e3); log(`FOCUS SESSION COMPLETE: ${FT.n} today. Well done.`, 1); startPhase("break"); }
+  else { FT.mode = "idle"; log("Break over. Start the next focus session when ready."); }
+}
+const focusFrac = () => FT.mode === "idle" ? null : Math.min(1, 1 - (FT.end - Date.now()) / FT.dur);
+
+/* ---- render (once a second) ---- */
+function renderStudy() {
+  $("study").style.display = cfg.timetable || cfg.deadlines ? "" : "none";
+  $("ttBox").style.display = cfg.timetable ? "" : "none";
+  $("dlBox").style.display = cfg.deadlines ? "" : "none";
+  $("flash").style.display = cfg.flashcards ? "" : "none";
+  $("core").style.pointerEvents = cfg.focus ? "auto" : "none";
+  const D = ST.data, now = Date.now();
+  $("ttSrc").textContent = ST.err || (ST.src === "LINK" ? "ONLINE" : ST.src === "FILE" ? "study.js" : "");
+  if (!D) { $("ttNow").textContent = ST.err || "LOADING STUDY DATA..."; $("ttNext").textContent = ""; $("dlList").textContent = ""; $("fcFront").textContent = ST.err || ""; $("fcBack").textContent = ""; return; }
+
+  if (cfg.timetable) {
+    const { cur, next, inMin, m } = nowNext();
+    $("ttNow").innerHTML = cur
+      ? `<b>NOW</b> ${esc(cur.course)}${cur.room ? ` <i>// ${esc(cur.room)}</i>` : ""} <em>UNTIL ${hhmm(cur.e)} (${cur.e - m} MIN LEFT)</em>`
+      : `<b>NOW</b> <i>NO CLASS</i>`;
+    $("ttNext").innerHTML = next
+      ? `<b>NEXT</b> ${esc(next.course)}${next.room ? ` <i>// ${esc(next.room)}</i>` : ""} <em class="${inMin <= 15 ? "hot" : ""}">${whenText(next, inMin)}</em>`
+      : `<b>NEXT</b> <i>ADD CLASSES TO study.js</i>`;
+    if (next && inMin <= 10) {
+      const key = `class-${dayKey()}-${next.day}-${next.s}`;
+      if (!ST.alerted[key]) { ST.alerted[key] = 1; log(`CLASS ALERT: ${next.course} in ${inMin} min${next.room ? " // " + next.room : ""}`, 1); }
+    }
+  }
+  if (cfg.deadlines) {
+    const up = D.dl.filter(x => x.at > now);
+    $("dlCount").textContent = up.length ? `${up.length} UPCOMING` : "";
+    $("dlList").innerHTML = up.slice(0, 3).map(x => {
+      const left = x.at - now, cls = left < 24 * 3600e3 ? "crit" : left < 72 * 3600e3 ? "hot" : "";
+      if (left < 24 * 3600e3 && !ST.alerted["dl-" + x.title + x.at]) { ST.alerted["dl-" + x.title + x.at] = 1; log(`DEADLINE WITHIN 24 H: ${x.title}`, 1); }
+      return `<div class="${cls}"><span>${esc(x.title)}</span><em>${leftText(left)}</em></div>`;
+    }).join("") || `<div><span><i>NO UPCOMING DEADLINES</i></span></div>`;
+  }
+  if (cfg.flashcards) {
+    if (!ST.card || now - ST.cardAt > cfg.cardSec * 1000) pickCard();
+    const c = ST.card;
+    if (!c) { $("fcFront").textContent = "NO CARDS - ADD FLASHCARDS TO study.js"; $("fcBack").textContent = ""; $("fcDeck").textContent = ""; }
+    else {
+      const reveal = now - ST.cardAt > cfg.cardSec * 500;
+      $("fcDeck").textContent = c.deck.toUpperCase();
+      if ($("fcFront").textContent !== c.front) $("fcFront").textContent = c.front;
+      $("fcBack").textContent = reveal ? c.back : "THINK... ANSWER IN " + Math.max(1, Math.ceil((cfg.cardSec * 500 - (now - ST.cardAt)) / 1000)) + " S";
+      $("fcBack").className = reveal ? "on" : "";
+    }
+  }
+}
+function studyTick() {
+  if (!studyOn()) { $("study").style.display = "none"; $("flash").style.display = "none"; return; }
+  if (Date.now() >= ST.next) { ST.next = Date.now() + 60e3; refreshStudy(); }
+  focusTick();
+  renderStudy();
+}
+// click the reactor to start/stop a focus session (needs Lively -> Settings -> Wallpaper -> Input: Mouse)
+$("core").addEventListener("click", focusToggle);
 
 /* ---------- Lively settings ---------- */
 function livelyPropertyListener(name, val) {
@@ -671,6 +893,15 @@ function livelyPropertyListener(name, val) {
   if (name === "coins")   { cfg.coins = String(val); scheduleRefresh(); }
   if (name === "pairs")   { cfg.pairs = String(val); scheduleRefresh(); }
   if (name === "bass")    cfg.bass = !!val;
+  if (name === "studyUrl")   { cfg.studyUrl = String(val); ST.next = 0; }
+  if (name === "timetable")  { cfg.timetable = !!val; ST.next = 0; }
+  if (name === "deadlines")  { cfg.deadlines = !!val; ST.next = 0; }
+  if (name === "flashcards") { cfg.flashcards = !!val; ST.next = 0; }
+  if (name === "deck")       { cfg.deck = String(val); ST.order = []; ST.card = null; }
+  if (name === "cardSec")    cfg.cardSec = Math.max(10, +val);
+  if (name === "focus")      { cfg.focus = !!val; if (!cfg.focus) FT.mode = "idle"; ST.next = 0; }
+  if (name === "focusLen")   cfg.focusLen = Math.max(5, +val);
+  if (name === "focusBtn")   focusToggle();
 }
 
 applyTheme(); buildStatic();

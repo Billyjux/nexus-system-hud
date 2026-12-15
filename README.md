@@ -19,6 +19,7 @@ It runs in [Lively Wallpaper](https://github.com/rocksdanister/lively), a free a
 - **Audio channel**: the song or video currently playing (title, artist, cover) and an audio visualizer that reacts to your sound.
 - **Weather panel** (optional): temperature, conditions, humidity, wind and a 3-day forecast, with a **sun arc** showing where the sun is between sunrise and sunset. Your city is **detected automatically**, or you can type any city or district.
 - **Markets strip** (optional): live prices for up to 6 cryptocurrencies (gold via PAX Gold) with 24h change, and up to 4 currency pairs (e.g. EUR/USD, USD/MAD).
+- **Study modules** (optional, off by default): your class timetable (**NOW / NEXT** with an alert 10 minutes before), **deadline countdowns**, **flashcards** that show the question first and the answer halfway through, and a **focus timer** (Pomodoro) that turns the reactor into a countdown and tracks your daily focus minutes and streak. See [Study modules](#study-modules).
 - **Clock, date and a greeting** that changes with the time of day, with your name if you set it.
 - **8 colour themes plus an Auto theme** that changes with the time of day, and an optional faint, slowed-down HUD video in the background.
 - **Lightweight**: 30 FPS cap (15/30/60 selectable), no blur effects, only the reactor area is animated, and it stops drawing when hidden.
@@ -50,9 +51,55 @@ Right-click the wallpaper in Lively and choose **Customise**:
 | Markets strip | Turns the bottom price strip on or off |
 | Crypto | CoinGecko ids, comma separated (e.g. `bitcoin,ethereum,solana`). `pax-gold` follows the gold price |
 | Currency pairs | e.g. `EUR/USD,USD/MAD,GBP/JPY` (rates update hourly) |
+| Study data link | Optional online copy of `study.js` (e.g. a GitHub Gist Raw link) |
+| Timetable / Deadlines / Flashcards / Focus timer | Turn each study module on or off |
+| Flashcard decks | Only show these decks (comma separated), e.g. `Electronics,Physics` |
+| Seconds per flashcard | How long each card stays (the answer appears halfway) |
+| Focus session length / Focus session button | Pomodoro length and start/stop |
 | Animation frame rate | 15, 30 (default) or 60 FPS. Use 15 if you run it on several screens |
 | Background video | Turns the faint HUD video on or off (off by default; it costs extra CPU/GPU) |
 | Background video speed | 0.25x to 1x |
+
+## Study modules
+
+![Study modules](docs/preview-study.jpg)
+
+Turn them on in **Customise → STUDY**. Your data lives in one small file, `study.js`:
+
+```js
+STUDY = {
+  "timetable": [
+    { "day": "Mon", "start": "08:30", "end": "10:30", "course": "Mathematics", "room": "A101" }
+  ],
+  "deadlines": [
+    { "title": "Physics lab report", "date": "2026-12-22", "time": "23:59" }
+  ],
+  "flashcards": [
+    { "deck": "Electronics", "front": "Ohm's law", "back": "U = R x I" }
+  ],
+  "focus": { "work": 25, "break": 5, "longBreak": 15, "longEvery": 4 }
+}
+```
+
+- **Days**: `Mon`–`Sun` or French `Lun`–`Dim`. **Times**: `08:30` or `8h30`. **Dates**: `YYYY-MM-DD` (`time` is optional, default 23:59).
+- Everything after `STUDY =` is plain JSON, so keep the quotes and commas.
+
+### Where to keep the file
+
+**Option A: on your PC.** Edit `study.js` inside the wallpaper's folder in Lively's library (right-click the wallpaper in Lively and open its folder). It's re-read every 10 minutes.
+
+**Option B: online, editable from your phone (recommended).**
+1. Go to [gist.github.com](https://gist.github.com), paste the content of `study.js` (or the JSON after `STUDY =`), name the file `study.json`, and create a **secret gist**.
+2. Click **Raw** and copy the link. Remove the long code between `/raw/` and the file name so it always points to the latest version, e.g. `https://gist.githubusercontent.com/you/abc123/raw/study.json`.
+3. Paste it in **Customise → Study data link**.
+
+Edit the gist from any device; the wallpaper picks up the change within about 10 minutes. If the link fails, it falls back to `study.js`.
+
+> A secret gist is unlisted, not private: anyone with the link can read it. Don't put sensitive information in it.
+
+### Focus timer
+
+Start or stop a session with the **Focus session** button in Customise, or by clicking the reactor if you enable **Lively → Settings → Wallpaper → Input → Mouse**. The outer ring becomes the session progress, breaks turn it cyan, and finished sessions are logged and added to **FOCUS TODAY / STREAK**, saved on your PC.
 
 ## Troubleshooting
 
@@ -78,6 +125,7 @@ Everything runs locally in the wallpaper. When the optional modules are on, it r
 | Auto location | [ipwho.is](https://ipwho.is), fallback [GeoJS](https://www.geojs.io) | Nothing but the request itself (they see your IP address, like any website) |
 | Crypto prices | [CoinGecko](https://www.coingecko.com) | The coin ids |
 | Currency rates | [ExchangeRate-API open access](https://www.exchangerate-api.com/docs/free) | Nothing |
+| Study data link | The address you enter (e.g. GitHub Gist) | Nothing |
 
 Turn a module off in Customise and it makes no requests. No accounts or API keys are needed.
 
@@ -96,7 +144,7 @@ When opened in a normal browser it runs in demo mode with simulated data, which 
 
 ### Build the zip yourself
 
-Zip the four files inside `wallpaper/` (`index.html`, `LivelyInfo.json`, `LivelyProperties.json`, `thumbnail.jpg`) so they sit at the root of the zip.
+Zip the five files inside `wallpaper/` (`index.html`, `study.js`, `LivelyInfo.json`, `LivelyProperties.json`, `thumbnail.jpg`) so they sit at the root of the zip.
 
 PowerShell:
 

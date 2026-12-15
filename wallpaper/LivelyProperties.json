@@ -77,6 +77,61 @@
     "value": "EUR/USD,GBP/USD",
     "text": "Currency pairs (e.g. EUR/USD, USD/MAD, max 4)"
   },
+  "lblStudy": {
+    "type": "label",
+    "value": "STUDY  (data from study.js in the wallpaper folder, or from a link)"
+  },
+  "studyUrl": {
+    "type": "textbox",
+    "value": "",
+    "text": "Study data link (optional): a GitHub Gist 'Raw' link. Empty = use study.js"
+  },
+  "timetable": {
+    "type": "checkbox",
+    "value": false,
+    "text": "Timetable: NOW / NEXT class (+ alert 10 min before)"
+  },
+  "deadlines": {
+    "type": "checkbox",
+    "value": false,
+    "text": "Deadline countdowns"
+  },
+  "flashcards": {
+    "type": "checkbox",
+    "value": false,
+    "text": "Flashcards (question, then answer halfway)"
+  },
+  "deck": {
+    "type": "textbox",
+    "value": "",
+    "text": "Flashcard decks to show (comma separated, empty = all)"
+  },
+  "cardSec": {
+    "type": "slider",
+    "value": 60,
+    "text": "Seconds per flashcard",
+    "min": 20,
+    "max": 600,
+    "step": 10
+  },
+  "focus": {
+    "type": "checkbox",
+    "value": false,
+    "text": "Focus timer (Pomodoro) in the reactor + study stats"
+  },
+  "focusLen": {
+    "type": "slider",
+    "value": 25,
+    "text": "Focus session length (minutes)",
+    "min": 10,
+    "max": 90,
+    "step": 5
+  },
+  "focusBtn": {
+    "type": "button",
+    "value": "Start / stop",
+    "text": "Focus session"
+  },
   "lblBg": {
     "type": "label",
     "value": "BACKGROUND"
