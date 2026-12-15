@@ -108,6 +108,8 @@
   #study i { font-style: normal; color: var(--c); opacity: .7; }
   #study em { font-style: normal; color: var(--c); margin-left: 8px; font-size: 11px; letter-spacing: 1px; }
   #study em.hot, #dlList .hot em { color: var(--c2); }
+  #study u { text-decoration: none; font-size: 10px; letter-spacing: 2px; color: var(--bg); background: var(--c2); padding: 1px 5px; margin-left: 6px; }
+  #study s { text-decoration: line-through; color: #ff4d6d; font-size: 11px; margin-left: 8px; letter-spacing: 1px; }
   #dlList div { display: flex; justify-content: space-between; gap: 10px; font: 12px/1.6 "Consolas", monospace; color: #e8fdff; }
   #dlList span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #dlList em { margin: 0; flex: none; }
@@ -723,8 +725,12 @@ function normalizeStudy(d) {
     return { title: String(x.title || "DEADLINE"), at: dt.getTime() };
   }).filter(Boolean).sort((a, b) => a.at - b.at);
   const fc = (d.flashcards || []).filter(x => x && x.front).map(x => ({ deck: String(x.deck || ""), front: String(x.front), back: String(x.back || "") }));
+  // one-off changes for a specific date: { date, cancel: "Course" [, start] }  or  { date, start, end, course, room }
+  const changes = (d.changes || []).map(x => ({ date: String(x.date || "").slice(0, 10), cancel: x.cancel ? String(x.cancel) : null,
+    s: toMin(x.start), e: toMin(x.end), course: String(x.course || x.cancel || "EXTRA SESSION"), room: String(x.room || "") }))
+    .filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.date) && (x.cancel || (x.s != null && x.e != null)));
   const f = d.focus || {};
-  return { tt, dl, fc, focus: { work: +f.work || 25, brk: +f.break || 5, long: +f.longBreak || 15, every: +f.longEvery || 4 } };
+  return { tt, dl, fc, changes, focus: { work: +f.work || 25, brk: +f.break || 5, long: +f.longBreak || 15, every: +f.longEvery || 4 } };
 }
 // study.js is loaded as a script element: this also works when the wallpaper runs from a local file (file://)
 function loadLocalStudy() {
@@ -755,24 +761,36 @@ async function refreshStudy() {
   renderStudy();
 }
 
-/* ---- timetable: NOW / NEXT ---- */
-function nowNext() {
-  const d = new Date(), wd = d.getDay(), m = d.getHours() * 60 + d.getMinutes(), tt = ST.data.tt;
-  const cur = tt.find(c => c.day === wd && m >= c.s && m < c.e) || null;
-  let next = null, inMin = 1e9;
-  for (const c of tt) {
-    if (c === cur) continue;
-    let delta = ((c.day - wd + 7) % 7) * 1440 + c.s - m;
-    if (delta <= 0) delta += 7 * 1440;
-    if (delta < inMin) { inMin = delta; next = c; }
+/* ---- timetable: NOW / NEXT (weekly timetable + one-off changes) ---- */
+function occurrences() {
+  const out = [], cancelled = [], today = new Date();
+  for (let i = -1; i < 8; i++) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i), key = dayKey(d), base = d.getTime(), wd = d.getDay();
+    const ch = ST.data.changes.filter(c => c.date === key);
+    for (const c of ST.data.tt) {
+      if (c.day !== wd) continue;
+      const o = { ...c, at: base + c.s * 60e3, until: base + c.e * 60e3, date: d };
+      const cut = ch.find(x => x.cancel && x.cancel.trim().toLowerCase() === c.course.trim().toLowerCase() && (x.s == null || x.s === c.s));
+      (cut ? cancelled : out).push(o);
+    }
+    for (const x of ch) if (!x.cancel) out.push({ course: x.course, room: x.room, s: x.s, e: x.e, at: base + x.s * 60e3, until: base + x.e * 60e3, date: d, extra: true });
   }
-  return { cur, next, inMin, m };
+  out.sort((a, b) => a.at - b.at); cancelled.sort((a, b) => a.at - b.at);
+  return { out, cancelled };
 }
-function whenText(c, inMin) {
+function nowNext() {
+  const now = Date.now(), { out, cancelled } = occurrences();
+  const cur = out.find(o => now >= o.at && now < o.until) || null;
+  const next = out.find(o => o.at > now) || null;
+  const todayKey = dayKey();
+  const cancToday = cancelled.find(o => dayKey(o.date) === todayKey && o.until > now && (!next || o.at < next.at)) || null;
+  return { cur, next, inMin: next ? Math.max(0, Math.round((next.at - now) / 60e3)) : null, cancToday, now };
+}
+function whenText(o, inMin) {
   if (inMin < 60) return `IN ${inMin} MIN`;
-  if (inMin < 12 * 60) return `IN ${Math.floor(inMin / 60)} H ${String(inMin % 60).padStart(2, "0")}`;
-  const days = Math.floor((inMin + new Date().getHours() * 60 + new Date().getMinutes()) / 1440);
-  return (days === 1 ? "TOMORROW " : DAYNAME[c.day] + " ") + hhmm(c.s);
+  if (inMin < 12 * 60 && dayKey(o.date) === dayKey()) return `IN ${Math.floor(inMin / 60)} H ${String(inMin % 60).padStart(2, "0")}`;
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+  return (dayKey(o.date) === dayKey(tomorrow) ? "TOMORROW " : DAYNAME[o.date.getDay()] + " ") + hhmm(o.s);
 }
 const esc = s => s.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 
@@ -836,15 +854,22 @@ function renderStudy() {
   if (!D) { $("ttNow").textContent = ST.err || "LOADING STUDY DATA..."; $("ttNext").textContent = ""; $("dlList").textContent = ""; $("fcFront").textContent = ST.err || ""; $("fcBack").textContent = ""; return; }
 
   if (cfg.timetable) {
-    const { cur, next, inMin, m } = nowNext();
+    const { cur, next, inMin, cancToday, now: tnow } = nowNext();
+    const tag = o => o.extra ? ` <u>EXTRA</u>` : "";
     $("ttNow").innerHTML = cur
-      ? `<b>NOW</b> ${esc(cur.course)}${cur.room ? ` <i>// ${esc(cur.room)}</i>` : ""} <em>UNTIL ${hhmm(cur.e)} (${cur.e - m} MIN LEFT)</em>`
+      ? `<b>NOW</b> ${esc(cur.course)}${tag(cur)}${cur.room ? ` <i>// ${esc(cur.room)}</i>` : ""} <em>UNTIL ${hhmm(cur.e)} (${Math.ceil((cur.until - tnow) / 60e3)} MIN LEFT)</em>`
+      : cancToday ? `<b>NOW</b> <i>NO CLASS</i> <s>${esc(cancToday.course)} ${hhmm(cancToday.s)} CANCELLED</s>`
       : `<b>NOW</b> <i>NO CLASS</i>`;
     $("ttNext").innerHTML = next
-      ? `<b>NEXT</b> ${esc(next.course)}${next.room ? ` <i>// ${esc(next.room)}</i>` : ""} <em class="${inMin <= 15 ? "hot" : ""}">${whenText(next, inMin)}</em>`
+      ? `<b>NEXT</b> ${esc(next.course)}${tag(next)}${next.room ? ` <i>// ${esc(next.room)}</i>` : ""} <em class="${inMin <= 15 ? "hot" : ""}">${whenText(next, inMin)}</em>`
       : `<b>NEXT</b> <i>ADD CLASSES TO study.js</i>`;
+    // log today's changes once
+    for (const c of D.changes.filter(c => c.date === dayKey())) {
+      const k = "chg-" + c.date + c.course + (c.s || "");
+      if (!ST.alerted[k]) { ST.alerted[k] = 1; log(c.cancel ? `TIMETABLE CHANGE: ${c.course}${c.s != null ? " " + hhmm(c.s) : ""} cancelled today` : `TIMETABLE CHANGE: extra session ${c.course} ${hhmm(c.s)}-${hhmm(c.e)} today`, 1); }
+    }
     if (next && inMin <= 10) {
-      const key = `class-${dayKey()}-${next.day}-${next.s}`;
+      const key = `class-${dayKey(next.date)}-${next.s}-${next.course}`;
       if (!ST.alerted[key]) { ST.alerted[key] = 1; log(`CLASS ALERT: ${next.course} in ${inMin} min${next.room ? " // " + next.room : ""}`, 1); }
     }
   }

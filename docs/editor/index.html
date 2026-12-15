@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N.E.X.U.S. Study Editor</title>
+<meta name="description" content="Build the study.js file for the N.E.X.U.S. System HUD wallpaper: timetable, one-off changes, deadlines, flashcards and focus timer.">
+<style>
+  :root { --c: #00e5ff; --c2: #ff8a00; --bg: #01060d; --panel: #04121c; --line: rgba(0,229,255,.25); --text: #e8fdff; --mute: #7fa9b3; --red: #ff4d6d; --green: #39ff9e; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+  body { background-image: linear-gradient(rgba(0,229,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,255,.035) 1px, transparent 1px); background-size: 40px 40px; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 20px 14px 80px; }
+  header h1 { margin: 0; font: 600 24px "Segoe UI", sans-serif; letter-spacing: 8px; text-shadow: 0 0 14px var(--c); }
+  header p { margin: 6px 0 0; color: var(--mute); }
+  header a { color: var(--c); }
+  .mono, label, .tag { font-family: Consolas, "SFMono-Regular", Menlo, monospace; }
+  section { scroll-margin-top: 64px; }
+  section { background: var(--panel); border: 1px solid var(--line); margin: 16px 0; padding: 14px; position: relative; }
+  section::before { content: ""; position: absolute; top: -2px; left: -2px; width: 14px; height: 14px; border: 2px solid var(--c); border-right: 0; border-bottom: 0; }
+  h2 { margin: 0 0 4px; font: 600 13px Consolas, monospace; letter-spacing: 4px; color: var(--c2); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  h2 small { color: var(--mute); letter-spacing: 1px; font-weight: 400; }
+  .hint { color: var(--mute); font-size: 13px; margin: 0 0 10px; }
+  .row { display: grid; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid rgba(0,229,255,.1); }
+  .row:first-of-type { border-top: 0; }
+  .row > div { min-width: 0; }
+  .tt   { grid-template-columns: 90px 92px 92px 1fr 120px 40px; }
+  .chg  { grid-template-columns: 150px 120px 1fr 92px 92px 110px 40px; }
+  .dl   { grid-template-columns: 1fr 150px 100px 40px; }
+  .fc   { grid-template-columns: 140px 1fr 1fr 40px; }
+  .focus{ grid-template-columns: repeat(4, 1fr); }
+  input, select, textarea { width: 100%; background: #020b12; color: var(--text); border: 1px solid var(--line); padding: 8px 9px; font: 14px "Segoe UI", sans-serif; border-radius: 0; min-width: 0; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--c); box-shadow: 0 0 0 1px var(--c); }
+  input.bad { border-color: var(--red); }
+  textarea { font-family: Consolas, monospace; font-size: 13px; min-height: 110px; resize: vertical; }
+  label { display: block; font-size: 11px; letter-spacing: 2px; color: var(--mute); margin-bottom: 3px; }
+  button { background: transparent; color: var(--c); border: 1px solid var(--c); padding: 8px 12px; font: 600 12px Consolas, monospace; letter-spacing: 2px; cursor: pointer; text-transform: uppercase; }
+  button:hover { background: rgba(0,229,255,.12); }
+  button.main { background: var(--c); color: #001016; }
+  button.warn { color: var(--c2); border-color: var(--c2); }
+  button.x { color: var(--red); border-color: transparent; font-size: 16px; padding: 6px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .daygrp { color: var(--c); font: 600 12px Consolas, monospace; letter-spacing: 3px; margin: 12px 0 0; }
+  .preview { display: grid; gap: 6px; font: 14px Consolas, monospace; }
+  .preview b { color: var(--c2); letter-spacing: 3px; margin-right: 8px; }
+  .preview i { color: var(--c); font-style: normal; }
+  .preview .cut { color: var(--red); text-decoration: line-through; }
+  .tag { font-size: 10px; letter-spacing: 2px; background: var(--c2); color: #001016; padding: 1px 5px; margin-left: 6px; }
+  .msg { font: 13px Consolas, monospace; margin-top: 8px; min-height: 18px; }
+  .msg.ok { color: var(--green); } .msg.err { color: var(--red); }
+  ol { margin: 6px 0 0 18px; padding: 0; color: var(--mute); font-size: 14px; }
+  ol b { color: var(--text); }
+  code { color: var(--c); }
+  .sticky { position: sticky; top: 0; z-index: 5; background: rgba(1,6,13,.98); border-bottom: 1px solid var(--line); margin: 0 -14px; padding: 10px 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .sticky .saved { color: var(--mute); font: 12px Consolas, monospace; margin-left: auto; }
+  @media (max-width: 720px) {
+    .tt { grid-template-columns: 82px 1fr 1fr; }
+    select { padding-right: 2px; }
+    .chg, .dl, .fc { grid-template-columns: 1fr 1fr; }
+    .tt .course, .chg .course, .dl .title, .fc .front, .fc .back { grid-column: 1 / -1; }
+    .tt .room { grid-column: span 2; }
+    .row { gap: 6px 8px; }
+    input, select { padding: 7px 8px; font-size: 15px; }
+    .row button.x { justify-self: end; }
+    .focus { grid-template-columns: 1fr 1fr; }
+    .wrap { padding-top: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>N.E.X.U.S.</h1>
+    <p>Study editor for the <a href="https://github.com/Billyjux/nexus-system-hud">N.E.X.U.S. System HUD</a> wallpaper. Fill in your week, then export it as <code>study.js</code> or paste it into a GitHub Gist. Everything stays in this browser; nothing is uploaded.</p>
+  </header>
+
+  <div class="sticky">
+    <button class="main" onclick="go('export')">Export</button>
+    <button onclick="go('import')">Import</button>
+    <span class="saved" id="saved">Draft saved in this browser</span>
+  </div>
+
+  <section>
+    <h2>THIS WEEK, PREVIEW <small id="clock"></small></h2>
+    <div class="preview" id="preview"></div>
+  </section>
+
+  <section id="sec-tt">
+    <h2>WEEKLY TIMETABLE <small>repeats every week</small></h2>
+    <p class="hint">One line per class. Times in 24 h (e.g. 08:30).</p>
+    <div id="ttList"></div>
+    <div class="bar"><button onclick="add('timetable')">+ Add class</button></div>
+  </section>
+
+  <section id="sec-chg">
+    <h2>ONE-OFF CHANGES <small>only on that date</small></h2>
+    <p class="hint">A class cancelled on one day, or an extra / moved session. Past dates are ignored automatically.</p>
+    <div id="chgList"></div>
+    <div class="bar"><button onclick="add('cancel')">+ Cancel a class</button><button onclick="add('extra')">+ Extra / moved session</button><button class="warn" onclick="cleanPast()">Remove past changes</button></div>
+  </section>
+
+  <section id="sec-dl">
+    <h2>DEADLINES <small>exams, homework, projects</small></h2>
+    <div id="dlList"></div>
+    <div class="bar"><button onclick="add('deadline')">+ Add deadline</button></div>
+  </section>
+
+  <section id="sec-fc">
+    <h2>FLASHCARDS <small id="fcCount"></small></h2>
+    <p class="hint">Question first, the answer appears halfway through. Use decks to filter them in Customise.</p>
+    <div id="fcList"></div>
+    <div class="bar"><button onclick="add('card')">+ Add card</button></div>
+    <label style="margin-top:12px">Quick add: one card per line, <code>question | answer | deck</code></label>
+    <textarea id="bulk" placeholder="Ohm's law | U = R x I | Electronics"></textarea>
+    <div class="bar"><button onclick="bulkAdd()">Add these cards</button></div>
+  </section>
+
+  <section id="sec-focus">
+    <h2>FOCUS TIMER <small>minutes</small></h2>
+    <div class="row focus">
+      <div><label>Work</label><input type="number" min="5" max="120" data-focus="work"></div>
+      <div><label>Break</label><input type="number" min="1" max="60" data-focus="break"></div>
+      <div><label>Long break</label><input type="number" min="1" max="60" data-focus="longBreak"></div>
+      <div><label>Long break every</label><input type="number" min="2" max="10" data-focus="longEvery"></div>
+    </div>
+  </section>
+
+  <section id="sec-import">
+    <h2>IMPORT <small>start from an existing file</small></h2>
+    <p class="hint">Load your current <code>study.js</code>, a Gist Raw link, or paste the content.</p>
+    <div class="row" style="grid-template-columns:1fr auto">
+      <input id="impUrl" placeholder="https://gist.githubusercontent.com/you/abc123/raw/study.json">
+      <button onclick="importUrl()">Load link</button>
+    </div>
+    <textarea id="impText" placeholder='STUDY = { "timetable": [ ... ] }'></textarea>
+    <div class="bar"><button onclick="importText()">Load pasted text</button><label class="mono" style="display:inline-block;margin:0"><button onclick="document.getElementById('impFile').click()">Open file</button></label><input type="file" id="impFile" accept=".js,.json,.txt" hidden onchange="importFile(this)"><button class="warn" onclick="resetAll()">Start empty</button></div>
+    <div class="msg" id="impMsg"></div>
+  </section>
+
+  <section id="sec-export">
+    <h2>EXPORT</h2>
+    <textarea id="out" readonly style="min-height:200px"></textarea>
+    <div class="bar">
+      <button class="main" onclick="copyOut()">Copy</button>
+      <button onclick="download('study.js')">Download study.js</button>
+      <button onclick="download('study.json')">Download study.json</button>
+    </div>
+    <div class="msg" id="outMsg"></div>
+    <ol>
+      <li><b>On your PC:</b> replace <code>study.js</code> in the wallpaper's folder (right-click the wallpaper in Lively and open its folder) with the downloaded file.</li>
+      <li><b>Online, editable from your phone:</b> open <a href="https://gist.github.com" target="_blank" rel="noopener">gist.github.com</a>, name the file <code>study.json</code>, paste, and create a <b>secret gist</b>. Click <b>Raw</b>, copy the link, remove the long code between <code>/raw/</code> and the file name, and paste it into Lively, under <b>Customise → Study data link</b>.</li>
+      <li><b>Next time:</b> load your Gist link in <b>Import</b>, edit here, press <b>Copy</b>, then <a id="gistEdit" href="https://gist.github.com" target="_blank" rel="noopener">edit your gist</a> and paste over the old content. The wallpaper updates within about 10 minutes.</li>
+    </ol>
+    <p class="hint" style="margin-top:10px">A secret gist is unlisted, not private: anyone with the link can read it.</p>
+  </section>
+</div>
+
+<script>
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const DAYMAP = { mon:"Mon", lun:"Mon", tue:"Tue", mar:"Tue", wed:"Wed", mer:"Wed", thu:"Thu", jeu:"Thu", fri:"Fri", ven:"Fri", sat:"Sat", sam:"Sat", sun:"Sun", dim:"Sun" };
+const JS_DAY = { Sun:0, Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6 };
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+const todayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const normTime = s => { const m = String(s || "").match(/(\d{1,2})\s*[:hH.]\s*(\d{2})/); return m ? pad(Math.min(23, +m[1])) + ":" + m[2] : ""; };
+const toMin = s => { const t = normTime(s); return t ? +t.slice(0, 2) * 60 + +t.slice(3) : null; };
+
+let S = blank();
+function blank() { return { timetable: [], changes: [], deadlines: [], flashcards: [], focus: { work: 25, break: 5, longBreak: 15, longEvery: 4 } }; }
+
+/* ---------- normalise anything we import ---------- */
+function normalise(d) {
+  const o = blank();
+  o.timetable = (d.timetable || []).map(x => ({ day: DAYMAP[String(x.day || "").slice(0, 3).toLowerCase()] || "Mon", start: normTime(x.start), end: normTime(x.end), course: String(x.course || ""), room: String(x.room || "") }));
+  o.changes = (d.changes || []).map(x => x.cancel
+    ? { date: String(x.date || "").slice(0, 10), cancel: String(x.cancel), ...(x.start ? { start: normTime(x.start) } : {}) }
+    : { date: String(x.date || "").slice(0, 10), start: normTime(x.start), end: normTime(x.end), course: String(x.course || ""), room: String(x.room || "") });
+  o.deadlines = (d.deadlines || []).map(x => ({ title: String(x.title || ""), date: String(x.date || "").slice(0, 10), ...(x.time ? { time: normTime(x.time) } : {}) }));
+  o.flashcards = (d.flashcards || []).map(x => ({ deck: String(x.deck || ""), front: String(x.front || ""), back: String(x.back || "") }));
+  const f = d.focus || {};
+  o.focus = { work: +f.work || 25, break: +f.break || 5, longBreak: +f.longBreak || 15, longEvery: +f.longEvery || 4 };
+  return o;
+}
+function parseText(t) { return normalise(JSON.parse(t.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/^STUDY\s*=\s*/, "").replace(/;\s*$/, ""))); }
+
+/* ---------- output ---------- */
+function cleaned() {
+  const o = JSON.parse(JSON.stringify(S));
+  o.timetable = o.timetable.filter(x => x.course && x.start && x.end).sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day) || a.start.localeCompare(b.start));
+  o.changes = o.changes.filter(x => x.date && (x.cancel || (x.course && x.start && x.end))).sort((a, b) => a.date.localeCompare(b.date));
+  o.deadlines = o.deadlines.filter(x => x.title && x.date).sort((a, b) => a.date.localeCompare(b.date));
+  o.flashcards = o.flashcards.filter(x => x.front);
+  return o;
+}
+function jsonText() {
+  const o = cleaned(), ln = a => a.map(x => "    " + JSON.stringify(x)).join(",\n");
+  return `{\n  "timetable": [\n${ln(o.timetable)}\n  ],\n\n  "changes": [\n${ln(o.changes)}\n  ],\n\n  "deadlines": [\n${ln(o.deadlines)}\n  ],\n\n  "flashcards": [\n${ln(o.flashcards)}\n  ],\n\n  "focus": ${JSON.stringify(o.focus)}\n}\n`.replace(/\[\n\n  \]/g, "[]");
+}
+const jsText = () => `/* N.E.X.U.S. study data - made with the study editor: https://billyjux.github.io/nexus-system-hud/editor/ */\nSTUDY = ${jsonText()}`;
+
+/* ---------- rendering ---------- */
+const field = (lbl, html, cls = "") => `<div class="${cls}"><label>${lbl}</label>${html}</div>`;
+const inp = (list, i, key, val, type = "text", ph = "") => `<input type="${type}" data-l="${list}" data-i="${i}" data-k="${key}" value="${esc(val)}" placeholder="${esc(ph)}">`;
+const sel = (list, i, key, val, opts) => `<select data-l="${list}" data-i="${i}" data-k="${key}">${opts.map(o => `<option ${o === val ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+const del = (list, i) => `<button class="x" title="Remove" onclick="removeItem('${list}',${i})">&#10005;</button>`;
+
+function render() {
+  // timetable grouped by day
+  const order = S.timetable.map((x, i) => ({ x, i })).sort((a, b) => DAYS.indexOf(a.x.day) - DAYS.indexOf(b.x.day) || (a.x.start || "99").localeCompare(b.x.start || "99"));
+  let html = "", lastDay = null;
+  for (const { x, i } of order) {
+    if (x.day !== lastDay) { html += `<div class="daygrp">${x.day.toUpperCase()}</div>`; lastDay = x.day; }
+    html += `<div class="row tt">${field("Day", sel("timetable", i, "day", x.day, DAYS))}${field("Start", inp("timetable", i, "start", x.start, "time"))}${field("End", inp("timetable", i, "end", x.end, "time"))}${field("Course", inp("timetable", i, "course", x.course, "text", "Course name"), "course")}${field("Room", inp("timetable", i, "room", x.room, "text", "Room"), "room")}${del("timetable", i)}</div>`;
+  }
+  $("ttList").innerHTML = html || `<p class="hint">No classes yet.</p>`;
+
+  const courses = [...new Set(S.timetable.map(x => x.course).filter(Boolean))];
+  $("chgList").innerHTML = S.changes.map((x, i) => x.cancel != null
+    ? `<div class="row chg">${field("Date", inp("changes", i, "date", x.date, "date"))}${field("Type", `<div class="tag" style="display:inline-block">CANCEL</div>`)}${field("Class", `<input list="courses" data-l="changes" data-i="${i}" data-k="cancel" value="${esc(x.cancel)}" placeholder="Course name">`, "course")}${field("Start (opt.)", inp("changes", i, "start", x.start || "", "time"))}<div></div><div></div>${del("changes", i)}</div>`
+    : `<div class="row chg">${field("Date", inp("changes", i, "date", x.date, "date"))}${field("Type", `<div class="tag" style="display:inline-block">EXTRA</div>`)}${field("Session", `<input list="courses" data-l="changes" data-i="${i}" data-k="course" value="${esc(x.course)}" placeholder="Course name">`, "course")}${field("Start", inp("changes", i, "start", x.start, "time"))}${field("End", inp("changes", i, "end", x.end, "time"))}${field("Room", inp("changes", i, "room", x.room, "text", "Room"))}${del("changes", i)}</div>`
+  ).join("") + `<datalist id="courses">${courses.map(c => `<option value="${esc(c)}">`).join("")}</datalist>` || `<p class="hint">No changes.</p>`;
+  if (!S.changes.length) $("chgList").innerHTML = `<p class="hint">No changes.</p>`;
+
+  $("dlList").innerHTML = S.deadlines.map((x, i) => `<div class="row dl">${field("Title", inp("deadlines", i, "title", x.title, "text", "e.g. Six Sigma presentation"), "title")}${field("Date", inp("deadlines", i, "date", x.date, "date"))}${field("Time (opt.)", inp("deadlines", i, "time", x.time || "", "time"))}${del("deadlines", i)}</div>`).join("") || `<p class="hint">No deadlines.</p>`;
+
+  $("fcCount").textContent = S.flashcards.length ? `${S.flashcards.length} cards` : "";
+  $("fcList").innerHTML = S.flashcards.map((x, i) => `<div class="row fc">${field("Deck", inp("flashcards", i, "deck", x.deck, "text", "Deck"))}${field("Question", inp("flashcards", i, "front", x.front, "text", "Question"), "front")}${field("Answer", inp("flashcards", i, "back", x.back, "text", "Answer"), "back")}${del("flashcards", i)}</div>`).join("") || `<p class="hint">No cards.</p>`;
+
+  document.querySelectorAll("[data-focus]").forEach(el => el.value = S.focus[el.dataset.focus]);
+  validate(); update();
+}
+
+/* ---------- preview NOW / NEXT, same rules as the wallpaper ---------- */
+function preview() {
+  const o = cleaned(), now = new Date(), out = [], cut = [];
+  for (let i = 0; i < 8; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i), key = todayKey(d), base = d.getTime();
+    const ch = o.changes.filter(c => c.date === key);
+    for (const c of o.timetable) {
+      if (JS_DAY[c.day] !== d.getDay()) continue;
+      const occ = { ...c, at: base + toMin(c.start) * 60e3, until: base + toMin(c.end) * 60e3, d };
+      const x = ch.find(x => x.cancel && x.cancel.trim().toLowerCase() === c.course.trim().toLowerCase() && (!x.start || x.start === c.start));
+      (x ? cut : out).push(occ);
+    }
+    for (const x of ch) if (!x.cancel) out.push({ ...x, at: base + toMin(x.start) * 60e3, until: base + toMin(x.end) * 60e3, d, extra: true });
+  }
+  out.sort((a, b) => a.at - b.at);
+  const t = Date.now(), cur = out.find(x => t >= x.at && t < x.until), nxt = out.filter(x => x.at > t);
+  const dayWord = d => { const diff = Math.round((d - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+    return diff === 0 ? "today" : diff === 1 ? "tomorrow" : d.toLocaleDateString("en", { weekday: "short", day: "2-digit", month: "2-digit" }); };
+  const when = x => { const m = Math.round((x.at - t) / 60e3); return m < 60 ? `in ${m} min` : `${dayWord(x.d)} ${x.start}`; };
+  const line = x => `${esc(x.course)}${x.extra ? '<span class="tag">EXTRA</span>' : ""}${x.room ? ` <i>// ${esc(x.room)}</i>` : ""}`;
+  const cutsWeek = cut.filter(x => x.until > t);
+  $("preview").innerHTML =
+    `<div><b>NOW</b>${cur ? line(cur) + ` <i>until ${cur.end}</i>` : "<i>no class</i>"}</div>` +
+    `<div><b>NEXT</b>${nxt[0] ? line(nxt[0]) + ` <i>${when(nxt[0])}</i>` : "<i>add classes below</i>"}</div>` +
+    (cutsWeek.length ? `<div><b>CANCELLED</b>${cutsWeek.map(x => `<span class="cut">${esc(x.course)} ${dayWord(x.d)} ${x.start}</span>`).join(", ")}</div>` : "") +
+    `<div><b>THEN</b><i>${nxt.slice(1, 4).map(x => `${esc(x.course)} (${when(x)})`).join(" &middot; ") || "-"}</i></div>`;
+  $("clock").textContent = now.toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+/* ---------- validation ---------- */
+function validate() {
+  document.querySelectorAll("input[data-k]").forEach(el => {
+    const it = S[el.dataset.l][+el.dataset.i], k = el.dataset.k; let bad = false;
+    if ((k === "course" || k === "title" || k === "front") && !el.value.trim()) bad = true;
+    if (k === "start" && el.dataset.l !== "changes" && !it.start) bad = true;
+    if (k === "end" && it.start && it.end && toMin(it.end) <= toMin(it.start)) bad = true;
+    if (k === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(it.date || "")) bad = true;
+    el.classList.toggle("bad", bad);
+  });
+}
+
+/* ---------- state changes ---------- */
+let saveT = 0;
+function update() {
+  preview(); $("out").value = jsText();
+  clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem("nexus.study.draft", JSON.stringify(S)); $("saved").textContent = "Draft saved " + new Date().toLocaleTimeString(); } catch (e) {} }, 400);
+}
+document.addEventListener("input", e => {
+  const el = e.target;
+  if (el.dataset.l) { const it = S[el.dataset.l][+el.dataset.i]; if (!it) return; it[el.dataset.k] = el.type === "time" ? normTime(el.value) : el.value; if (el.dataset.k === "start" && el.dataset.l === "changes" && it.cancel != null && !el.value) delete it.start; validate(); update(); }
+  if (el.dataset.focus) { S.focus[el.dataset.focus] = Math.max(1, +el.value || 1); update(); }
+});
+document.addEventListener("change", e => { if (e.target.dataset.k === "day") render(); });
+
+function add(kind) {
+  const last = S.timetable[S.timetable.length - 1];
+  if (kind === "timetable") S.timetable.push({ day: last ? last.day : "Mon", start: "", end: "", course: "", room: "" });
+  if (kind === "cancel") S.changes.push({ date: todayKey(), cancel: "" });
+  if (kind === "extra") S.changes.push({ date: todayKey(), start: "", end: "", course: "", room: "" });
+  if (kind === "deadline") S.deadlines.push({ title: "", date: todayKey() });
+  if (kind === "card") S.flashcards.push({ deck: S.flashcards.length ? S.flashcards[S.flashcards.length - 1].deck : "", front: "", back: "" });
+  render();
+  const lists = { timetable: "ttList", cancel: "chgList", extra: "chgList", deadline: "dlList", card: "fcList" };
+  const rows = $(lists[kind]).querySelectorAll("input[type=text], input:not([type])");
+  if (kind === "timetable") { const el = [...$(lists[kind]).querySelectorAll('input[data-k="course"]')].find(e => !e.value); el && el.focus(); }
+  else if (rows.length) rows[rows.length - 1].focus();
+}
+function removeItem(list, i) { S[list].splice(i, 1); render(); }
+function cleanPast() { const k = todayKey(), n = S.changes.length; S.changes = S.changes.filter(x => x.date >= k); render(); msg("outMsg", `${n - S.changes.length} past change(s) removed.`, true); }
+function bulkAdd() {
+  const lines = $("bulk").value.split("\n").map(l => l.split("|").map(s => s.trim())).filter(p => p[0]);
+  lines.forEach(p => S.flashcards.push({ deck: p[2] || "", front: p[0], back: p[1] || "" }));
+  $("bulk").value = ""; render(); msg("outMsg", `${lines.length} card(s) added.`, true);
+}
+
+/* ---------- import / export ---------- */
+function msg(id, t, ok) { const el = $(id); el.textContent = t; el.className = "msg " + (ok ? "ok" : "err"); }
+function load(o, from) { S = o; render(); msg("impMsg", `Loaded from ${from}: ${S.timetable.length} classes, ${S.changes.length} changes, ${S.deadlines.length} deadlines, ${S.flashcards.length} cards.`, true); }
+async function importUrl() {
+  const u = $("impUrl").value.trim(); if (!u) return;
+  try {
+    const r = await fetch(u + (u.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    load(parseText(await r.text()), "link");
+    try { localStorage.setItem("nexus.study.url", u); } catch (e) {}
+    gistEditLink(u);
+  } catch (e) { msg("impMsg", "Could not load that link: " + e.message, false); }
+}
+function importText() { try { load(parseText($("impText").value), "pasted text"); } catch (e) { msg("impMsg", "That text is not valid study data: " + e.message, false); } }
+function importFile(el) { const f = el.files[0]; if (!f) return; f.text().then(t => { try { load(parseText(t), f.name); } catch (e) { msg("impMsg", f.name + " is not valid study data: " + e.message, false); } }); el.value = ""; }
+function resetAll() { if (confirmReset()) { S = blank(); render(); msg("impMsg", "Started empty.", true); } }
+let resetArmed = 0;
+function confirmReset() { if (Date.now() - resetArmed < 4000) return true; resetArmed = Date.now(); msg("impMsg", "Press Start empty again within 4 seconds to clear everything.", false); return false; }
+async function copyOut() {
+  try { await navigator.clipboard.writeText($("out").value); msg("outMsg", "Copied. Paste it into your gist or study.js.", true); }
+  catch (e) { $("out").select(); document.execCommand("copy"); msg("outMsg", "Copied.", true); }
+}
+function download(name) {
+  const text = name.endsWith(".json") ? jsonText() : jsText();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000); msg("outMsg", `${name} downloaded.`, true);
+}
+function gistEditLink(u) {
+  const m = u.match(/gist\.githubusercontent\.com\/([^/]+)\/([0-9a-f]+)/i);
+  if (m) { $("gistEdit").href = `https://gist.github.com/${m[1]}/${m[2]}/edit`; $("gistEdit").textContent = "edit your gist"; }
+}
+function go(id) { $("sec-" + id).scrollIntoView({ behavior: "smooth", block: "start" }); }
+
+/* ---------- start: restore draft, saved link, or the example ---------- */
+(function start() {
+  let draft = null; try { draft = JSON.parse(localStorage.getItem("nexus.study.draft") || "null"); } catch (e) {}
+  const url = (() => { try { return localStorage.getItem("nexus.study.url") || ""; } catch (e) { return ""; } })();
+  if (url) { $("impUrl").value = url; gistEditLink(url); }
+  if (draft) { S = normalise(draft); render(); return; }
+  S = normalise({
+    timetable: [ { day: "Mon", start: "08:30", end: "10:30", course: "Mathematics", room: "A101" }, { day: "Tue", start: "09:00", end: "11:00", course: "Physics", room: "B12" } ],
+    deadlines: [ { title: "Lab report", date: todayKey(new Date(Date.now() + 5 * 864e5)) } ],
+    flashcards: [ { deck: "Electronics", front: "Ohm's law", back: "U = R x I" } ]
+  });
+  render();
+})();
+setInterval(preview, 30000);
+</script>
+</body>
+</html>

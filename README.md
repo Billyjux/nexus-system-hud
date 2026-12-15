@@ -19,7 +19,7 @@ It runs in [Lively Wallpaper](https://github.com/rocksdanister/lively), a free a
 - **Audio channel**: the song or video currently playing (title, artist, cover) and an audio visualizer that reacts to your sound.
 - **Weather panel** (optional): temperature, conditions, humidity, wind and a 3-day forecast, with a **sun arc** showing where the sun is between sunrise and sunset. Your city is **detected automatically**, or you can type any city or district.
 - **Markets strip** (optional): live prices for up to 6 cryptocurrencies (gold via PAX Gold) with 24h change, and up to 4 currency pairs (e.g. EUR/USD, USD/MAD).
-- **Study modules** (optional, off by default): your class timetable (**NOW / NEXT** with an alert 10 minutes before), **deadline countdowns**, **flashcards** that show the question first and the answer halfway through, and a **focus timer** (Pomodoro) that turns the reactor into a countdown and tracks your daily focus minutes and streak. See [Study modules](#study-modules).
+- **Study modules** (optional, off by default): your class timetable (**NOW / NEXT** with an alert 10 minutes before, plus one-off **cancellations and extra sessions**), **deadline countdowns**, **flashcards** that show the question first and the answer halfway through, and a **focus timer** (Pomodoro) that turns the reactor into a countdown and tracks your daily focus minutes and streak. See [Study modules](#study-modules).
 - **Clock, date and a greeting** that changes with the time of day, with your name if you set it.
 - **8 colour themes plus an Auto theme** that changes with the time of day, and an optional faint, slowed-down HUD video in the background.
 - **Lightweight**: 30 FPS cap (15/30/60 selectable), no blur effects, only the reactor area is animated, and it stops drawing when hidden.
@@ -64,12 +64,20 @@ Right-click the wallpaper in Lively and choose **Customise**:
 
 ![Study modules](docs/preview-study.jpg)
 
-Turn them on in **Customise → STUDY**. Your data lives in one small file, `study.js`:
+Turn them on in **Customise → STUDY**. Your data lives in one small file, `study.js`.
+
+**Easiest: use the [study editor](https://billyjux.github.io/nexus-system-hud/editor/)** (works on phone and PC). Fill in your week with a form, add one-off changes, deadlines and flashcards, preview NOW / NEXT, then download `study.js` or copy it into a Gist. Nothing is uploaded; your draft stays in your browser.
+
+Or write it by hand:
 
 ```js
 STUDY = {
   "timetable": [
     { "day": "Mon", "start": "08:30", "end": "10:30", "course": "Mathematics", "room": "A101" }
+  ],
+  "changes": [
+    { "date": "2026-12-17", "cancel": "Mathematics" },
+    { "date": "2026-12-18", "start": "14:00", "end": "16:00", "course": "Mathematics (make-up)", "room": "A101" }
   ],
   "deadlines": [
     { "title": "Physics lab report", "date": "2026-12-22", "time": "23:59" }
@@ -83,6 +91,7 @@ STUDY = {
 
 - **Days**: `Mon`–`Sun` or French `Lun`–`Dim`. **Times**: `08:30` or `8h30`. **Dates**: `YYYY-MM-DD` (`time` is optional, default 23:59).
 - Everything after `STUDY =` is plain JSON, so keep the quotes and commas.
+- **`changes`** apply only on their date, on top of the weekly timetable: `cancel` removes that class that day (add `start` to target one session), and an entry with `start`/`end`/`course` adds an extra or moved session. The HUD shows **CANCELLED** and **EXTRA** tags and logs today's changes. Past changes are ignored.
 
 ### Where to keep the file
 
