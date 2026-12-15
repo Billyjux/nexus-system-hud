@@ -12,7 +12,12 @@
       "Classic cyan / orange",
       "Cyber magenta / cyan",
       "Matrix green / blue",
-      "Gold / red"
+      "Gold / red",
+      "Red alert / yellow",
+      "Violet / pink",
+      "Ice white / blue",
+      "Ember orange / cyan",
+      "Auto (changes with the time of day)"
     ]
   },
   "fps": {
@@ -24,6 +29,57 @@
       "30 FPS (default)",
       "60 FPS (smoothest)"
     ]
+  },
+  "bass": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Music-reactive core (pulses with the bass)"
+  },
+  "lblWx": {
+    "type": "label",
+    "value": "WEATHER  (free data from open-meteo.com)"
+  },
+  "weather": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Show weather panel + sun arc"
+  },
+  "city": {
+    "type": "textbox",
+    "value": "auto",
+    "text": "Location: auto (detects your city) or type a city / district, e.g. Ain Sebaa"
+  },
+  "units": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Units",
+    "items": [
+      "Celsius, km/h",
+      "Fahrenheit, mph"
+    ]
+  },
+  "lblMk": {
+    "type": "label",
+    "value": "MARKETS  (free data from coingecko.com and open.er-api.com)"
+  },
+  "markets": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Show markets strip"
+  },
+  "coins": {
+    "type": "textbox",
+    "value": "bitcoin,ethereum,pax-gold",
+    "text": "Crypto (CoinGecko ids, comma separated, max 6; pax-gold = gold price)"
+  },
+  "pairs": {
+    "type": "textbox",
+    "value": "EUR/USD,GBP/USD",
+    "text": "Currency pairs (e.g. EUR/USD, USD/MAD, max 4)"
+  },
+  "lblBg": {
+    "type": "label",
+    "value": "BACKGROUND"
   },
   "video": {
     "type": "checkbox",

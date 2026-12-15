@@ -8,7 +8,7 @@
 <meta charset="utf-8">
 <title>N.E.X.U.S. System HUD</title>
 <style>
-  :root { --c: #00e5ff; --c2: #ff8a00; --dim: rgba(0,229,255,.35); --bg: #01060d; }
+  :root { --c: #00e5ff; --c2: #ff8a00; --rgb: 0,229,255; --dim: rgba(0,229,255,.35); --bg: #01060d; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--c);
     font-family: "Bahnschrift", "Segoe UI", sans-serif; cursor: default; user-select: none; }
   #bgv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .14; transition: opacity 1s; }
@@ -21,8 +21,8 @@
   .vign { position: absolute; inset: 0; pointer-events: none;
     background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.75) 100%); }
 
-  .panel { position: absolute; border: 1px solid var(--dim); background: rgba(0,20,30,.35);
-    box-shadow: inset 0 0 30px rgba(0,229,255,.06); padding: 14px 18px; }
+  .panel { position: absolute; border: 1px solid var(--dim); background: rgba(0,12,20,.42);
+    box-shadow: inset 0 0 30px rgba(var(--rgb),.06); padding: 14px 18px; }
   .panel::before, .panel::after { content: ""; position: absolute; width: 14px; height: 14px; border: 2px solid var(--c); }
   .panel::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
   .panel::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
@@ -35,7 +35,7 @@
   .val { font-size: 26px; font-weight: 300; text-shadow: 0 0 10px var(--c); }
   .val small { font-size: 13px; opacity: .7; margin-left: 3px; }
   .sub { font: 11px "Consolas", monospace; opacity: .55; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bar { height: 6px; background: rgba(0,229,255,.12); margin: 6px 0 8px; position: relative; overflow: hidden; }
+  .bar { height: 6px; background: rgba(var(--rgb),.12); margin: 6px 0 8px; position: relative; overflow: hidden; }
   .bar b { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--c); box-shadow: 0 0 10px var(--c); transition: width .8s ease; }
   .bar.hot b { background: var(--c2); box-shadow: 0 0 10px var(--c2); }
   canvas.g { width: 100%; height: 54px; display: block; }
@@ -67,11 +67,37 @@
   @keyframes in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
 
   #np { display: flex; gap: 14px; align-items: center; }
-  #art { width: 64px; height: 64px; border: 1px solid var(--dim); background: rgba(0,229,255,.08) center/cover; flex: none; }
+  #art { width: 64px; height: 64px; border: 1px solid var(--dim); background: rgba(var(--rgb),.08) center/cover; flex: none; }
   #trk { font-size: 18px; color: #e8fdff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #art2 { font: 12px "Consolas", monospace; opacity: .7; letter-spacing: 2px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #viz { width: 100%; height: 60px; display: block; margin-top: 10px; }
 
+  /* weather panel */
+  #wx { left: 40px; top: 536px; width: 340px; padding-top: 12px; padding-bottom: 12px; }
+  #wxCity { font: 11px "Consolas", monospace; letter-spacing: 2px; opacity: .6; }
+  #wxErr { font: 12px "Consolas", monospace; letter-spacing: 2px; color: var(--c2); }
+  #wxTop { display: flex; align-items: baseline; gap: 14px; margin: 4px 0 2px; }
+  #wxT { font-size: 40px; font-weight: 200; color: #e8fdff; text-shadow: 0 0 14px var(--c); line-height: 1; }
+  #wxT small { font-size: 18px; opacity: .7; }
+  #wxC { font: 600 13px "Consolas", monospace; letter-spacing: 3px; color: var(--c2); }
+  #wxM { font: 11px "Consolas", monospace; letter-spacing: 1px; opacity: .65; }
+  #sunG { width: 100%; height: 50px; display: block; margin: 6px 0 4px; }
+  #wxF { display: flex; justify-content: space-between; font: 11px "Consolas", monospace; }
+  #wxF div { display: flex; flex-direction: column; gap: 2px; width: 33%; }
+  #wxF b { color: var(--c2); font-weight: 600; letter-spacing: 2px; }
+  #wxF span { color: #e8fdff; }
+  #wxSrc { font: 9px "Consolas", monospace; letter-spacing: 2px; color: var(--dim); margin-top: 6px; }
+  #wxF i { font-style: normal; opacity: .5; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* markets strip */
+  #mk { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font: 13px "Consolas", monospace;
+    letter-spacing: 2px; color: #e8fdff; white-space: nowrap; }
+  #mk b { color: var(--c2); font-weight: 600; margin-right: 6px; }
+  #mk em { font-style: normal; font-size: 11px; margin-left: 4px; }
+  #mk em.up { color: #39ff9e; } #mk em.dn { color: #ff4d6d; }
+  #mk .sep { font-style: normal; color: var(--dim); margin: 0 18px; }
+  #mkLbl { color: var(--dim); margin-right: 18px; font-size: 11px; letter-spacing: 4px; }
+  #mkErr { color: var(--c2); margin-left: 18px; font-size: 11px; }
+  #mkSrc { color: var(--dim); margin-left: 22px; font-size: 9px; letter-spacing: 2px; opacity: .8; }
   #ticker { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font: 11px "Consolas", monospace;
     letter-spacing: 5px; color: var(--dim); }
   #demo { color: var(--c2); }
@@ -144,6 +170,20 @@
   <canvas id="viz"></canvas>
 </div>
 
+<div id="wx" class="panel">
+  <div class="ttl">ATMOSPHERICS <i>06</i></div>
+  <div id="wxErr">ACQUIRING WEATHER LINK...</div>
+  <div id="wxBody" style="display:none">
+    <div id="wxCity"></div>
+    <div id="wxTop"><div id="wxT"></div><div id="wxC"></div></div>
+    <div id="wxM"></div>
+    <canvas id="sunG"></canvas>
+    <div id="wxF"></div>
+    <div id="wxSrc">WEATHER DATA: OPEN-METEO.COM</div>
+  </div>
+</div>
+
+<div id="mk"><span id="mkLbl">MARKETS</span><span id="mkItems">ACQUIRING MARKET FEED...</span><span id="mkErr"></span><span id="mkSrc">DATA: COINGECKO / EXCHANGERATE-API</span></div>
 <div id="ticker">SECURE LINK // <span id="feed">LIVE SYSTEM FEED</span></div>
 </div>
 <div class="scan"></div>
@@ -159,15 +199,26 @@ function fit() {
 addEventListener("resize", fit); fit();
 
 /* ---------- settings (Lively "Customise") ---------- */
-const cfg = { name: "", video: false, theme: 0, speed: 0.5, fps: 30 };
-const THEMES = [ ["#00e5ff", "#ff8a00", 0], ["#ff2bd6", "#00e5ff", 270], ["#39ff9e", "#00c8ff", 300], ["#ffb000", "#ff3b3b", 160] ];
+const cfg = { name: "", video: false, theme: 0, speed: 0.5, fps: 30,
+  weather: true, city: "", units: 0, markets: true, coins: "bitcoin,ethereum,pax-gold", pairs: "EUR/USD,GBP/USD", bass: true };
+// [main colour, accent colour, video hue shift]
+const THEMES = [ ["#00e5ff", "#ff8a00", 0], ["#ff2bd6", "#00e5ff", 270], ["#39ff9e", "#00c8ff", 300], ["#ffb000", "#ff3b3b", 160],
+                 ["#ff3b4e", "#ffc400", 150], ["#a78bff", "#ff5cc8", 240], ["#e8f6ff", "#38b6ff", 0], ["#ff6a2b", "#00e5ff", 180] ];
+const AUTO_THEME = 8;                                   // last dropdown entry: follows the time of day
+function themeIndex() {
+  if (cfg.theme !== AUTO_THEME) return cfg.theme;
+  const h = new Date().getHours();
+  return h >= 6 && h < 12 ? 0 : h >= 12 && h < 17 ? 2 : h >= 17 && h < 20 ? 3 : 5;  // morning cyan, afternoon green, sunset gold, night violet
+}
+let appliedTheme = -1;
 
 function applyTheme() {
-  const [c, c2, hue] = THEMES[cfg.theme] || THEMES[0];
+  const ti = themeIndex(); appliedTheme = ti;
+  const [c, c2, hue] = THEMES[ti] || THEMES[0];
   const r = document.documentElement.style;
   r.setProperty("--c", c); r.setProperty("--c2", c2); r.setProperty("--hue", hue + "deg");
   const [R, G, B] = [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16));
-  r.setProperty("--dim", `rgba(${R},${G},${B},.35)`);
+  r.setProperty("--dim", `rgba(${R},${G},${B},.35)`); r.setProperty("--rgb", `${R},${G},${B}`);
   COL.c = c; COL.c2 = c2; COL.rgb = `${R},${G},${B}`;
 }
 const COL = { c: "#00e5ff", c2: "#ff8a00", rgb: "0,229,255" };
@@ -266,6 +317,7 @@ function setBar(id, f, hot) { const b = $(id); b.firstChild.style.width = Math.m
 function greet(h) { return h < 5 ? "WORKING LATE" : h < 12 ? "GOOD MORNING" : h < 18 ? "GOOD AFTERNOON" : "GOOD EVENING"; }
 
 function second() {
+  if (cfg.theme === AUTO_THEME && themeIndex() !== appliedTheme) { applyTheme(); buildStatic(); renderWeather(); }
   demoTick();
   push(H.cpu, S.cpu); push(H.gpu, S.gpu); push(H.ram, S.ramTot ? S.ramUsed / S.ramTot * 100 : 0);
   push(H.dn, S.dn); push(H.up, S.up);
@@ -366,7 +418,7 @@ function ring(r, w, a0, a1, color, glow) {
 }
 
 const vz = $("viz"), vctx = vz.getContext("2d");
-let running = false, last = 0;
+let running = false, last = 0, bass = 0;
 function frame(t) {
   if (!running) return;
   requestAnimationFrame(frame);
@@ -375,14 +427,19 @@ function frame(t) {
   const s = t / 1000, c = `rgba(${COL.rgb},`;
   ctx.clearRect(0, 0, fx.width, fx.height);
   shownCpu += (S.cpu - shownCpu) * 0.08;
+  // 3. music-reactive core: low frequencies drive a "bass" level 0..1
+  let bassNow = 0;
+  if (cfg.bass && Date.now() - audioAt < 1000) { for (let i = 0; i < 8; i++) bassNow += audio[i] || 0; bassNow = Math.min(1, bassNow / 8 * 1.6); }
+  bass = Math.max(bassNow, bass * 0.82);
 
   // rotating tick ring (pre-rendered)
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(s * 0.05); ctx.drawImage(ticks, -ticks.width / 2, -ticks.height / 2); ctx.restore();
+  const kick = 1 + bass * 0.035;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(s * 0.05); ctx.scale(kick, kick); ctx.drawImage(ticks, -ticks.width / 2, -ticks.height / 2); ctx.restore();
 
   // segmented rings rotating in opposite directions
   for (let k = 0; k < 3; k++) {
     const rr = R * (1.18 - k * 0.12), seg = [6, 10, 3][k], dir = k % 2 ? -1 : 1, sp = [0.15, 0.25, 0.4][k];
-    const col = c + [".55)", ".35)", ".8)"][k], w = [3, 2, 6][k], frac = [0.7, 0.5, 0.6][k];
+    const col = c + [".55)", ".35)", ".8)"][k], w = [3, 2, 6][k] + (k === 2 ? bass * 6 : 0), frac = [0.7, 0.5, 0.6][k];
     for (let i = 0; i < seg; i++) {
       const a0 = dir * s * sp + i * Math.PI * 2 / seg;
       ring(rr, w, a0, a0 + Math.PI * 2 / seg * frac, col, k === 2);
@@ -403,7 +460,7 @@ function frame(t) {
   ctx.strokeStyle = c + ".35)"; ctx.lineWidth = 1.5; ctx.stroke();
 
   // inner reactor glow (pulses with CPU)
-  const pulse = 0.55 + 0.25 * Math.sin(s * (1.5 + shownCpu / 25));
+  const pulse = 0.55 + 0.25 * Math.sin(s * (1.5 + shownCpu / 25)) + bass * 0.9;
   ctx.globalAlpha = 0.22 * pulse; ctx.fillStyle = COL.c;
   ctx.beginPath(); ctx.arc(cx, cy, R * 0.45, 0, Math.PI * 2); ctx.fill();
   ctx.globalAlpha = 0.12 * pulse; ctx.beginPath(); ctx.arc(cx, cy, R * 0.58, 0, Math.PI * 2); ctx.fill();
@@ -434,6 +491,172 @@ function startLoop() { if (!running && !document.hidden) { running = true; last 
 function stopLoop() { running = false; }
 document.addEventListener("visibilitychange", () => document.hidden ? stopLoop() : startLoop());
 
+/* =====================================================================
+   OPTIONAL MODULES (v1.2) - each one can be switched off in Customise
+   ===================================================================== */
+
+/* ---------- 1. Weather + sun arc (Open-Meteo, free, no key) ---------- */
+const WX = { lat: null, lon: null, place: "", data: null, err: "", next: 0, locAt: 0 };
+// Auto location: approximate (city level) from the internet connection, re-checked every 3 hours.
+// Precise GPS is not available to wallpapers; type a district/city name for an exact spot.
+async function autoLocate() {
+  const srcs = [
+    ["https://ipwho.is/", b => b.success && { lat: +b.latitude, lon: +b.longitude, name: `${b.city}, ${b.country_code}` }],
+    ["https://get.geojs.io/v1/ip/geo.json", b => b.latitude && { lat: +b.latitude, lon: +b.longitude, name: `${b.city}, ${b.country_code}` }]
+  ];
+  for (const [u, f] of srcs) { try { const r = f(await (await fetch(u)).json()); if (r) return r; } catch (e) {} }
+  throw new Error("LOCATION UNAVAILABLE");
+}
+const isAuto = () => !cfg.city.trim() || /^auto$/i.test(cfg.city.trim());
+const WMO = c => c === 0 ? "CLEAR" : c === 1 ? "MAINLY CLEAR" : c === 2 ? "PARTLY CLOUDY" : c === 3 ? "OVERCAST"
+  : c <= 48 ? "FOG" : c <= 57 ? "DRIZZLE" : c <= 67 ? "RAIN" : c <= 77 ? "SNOW" : c <= 82 ? "SHOWERS" : c <= 86 ? "SNOW SHOWERS" : "THUNDERSTORM";
+
+async function geocode(q) {
+  const m = q.match(/^\s*(-?\d+(\.\d+)?)\s*,\s*(-?\d+(\.\d+)?)\s*$/);             // "lat,lon" also accepted
+  if (m) return { lat: +m[1], lon: +m[3], name: q.trim() };
+  const plain = q.normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const tries = [...new Set([q, plain, plain.replace(/ch\b/gi, "sh"), plain.replace(/sh\b/gi, "ch")])];
+  for (const t of tries) {
+    const r = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name=" + encodeURIComponent(t));
+    const b = await r.json();
+    if (b.results && b.results[0]) { const x = b.results[0]; return { lat: x.latitude, lon: x.longitude, name: `${x.name}, ${x.country_code || x.country || ""}` }; }
+  }
+  throw new Error("CITY NOT FOUND");
+}
+
+async function refreshWeather() {
+  if (!cfg.weather) return;
+  try {
+    if (isAuto()) {
+      if (WX.place !== "auto" || Date.now() - WX.locAt > 3 * 3600e3) {
+        const g = await autoLocate(); const moved = WX.name && WX.name !== g.name;
+        WX.lat = g.lat; WX.lon = g.lon; WX.name = g.name; WX.place = "auto"; WX.locAt = Date.now();
+        if (moved) log(`Relocation detected: now in ${g.name}`);
+      }
+    } else if (WX.place !== cfg.city) { const g = await geocode(cfg.city); WX.lat = g.lat; WX.lon = g.lon; WX.name = g.name; WX.place = cfg.city; }
+    const f = cfg.units === 1;
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${WX.lat}&longitude=${WX.lon}` +
+      `&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m` +
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=4` +
+      (f ? "&temperature_unit=fahrenheit&wind_speed_unit=mph" : "");
+    const d = await (await fetch(u)).json();
+    if (!d.current) throw new Error("NO DATA");
+    const first = !WX.data; WX.data = d; WX.err = "";
+    if (first) log(`Atmospheric scan: ${WX.name} ${Math.round(d.current.temperature_2m)}° ${WMO(d.current.weather_code).toLowerCase()}`);
+    WX.next = Date.now() + 15 * 60e3;
+  } catch (e) { WX.err = e.message === "CITY NOT FOUND" ? "CITY NOT FOUND - CHECK CUSTOMISE" : e.message === "LOCATION UNAVAILABLE" ? "AUTO LOCATION FAILED - TYPE A CITY" : "LINK LOST // RETRYING"; WX.next = Date.now() + 2 * 60e3; }
+  renderWeather();
+}
+
+function renderWeather() {
+  $("wx").style.display = cfg.weather ? "" : "none";
+  if (!cfg.weather) return;
+  const d = WX.data, deg = cfg.units === 1 ? "°F" : "°C";
+  $("wxErr").textContent = WX.err; $("wxBody").style.display = WX.err || !d ? "none" : "";
+  if (WX.err || !d) return;
+  $("wxCity").textContent = (WX.name || cfg.city).toUpperCase() + (isAuto() ? "  //  AUTO" : "");
+  $("wxT").innerHTML = `${Math.round(d.current.temperature_2m)}<small>${deg}</small>`;
+  $("wxC").textContent = WMO(d.current.weather_code);
+  $("wxM").textContent = `HUM ${d.current.relative_humidity_2m}%  //  WIND ${Math.round(d.current.wind_speed_10m)} ${cfg.units === 1 ? "MPH" : "KM/H"}`;
+  const days = d.daily.time.slice(1, 4).map((t, i) => {
+    const day = new Date(t + "T12:00").toLocaleDateString("en", { weekday: "short" }).toUpperCase();
+    return `<div><b>${day}</b><span>${Math.round(d.daily.temperature_2m_max[i + 1])}° / ${Math.round(d.daily.temperature_2m_min[i + 1])}°</span><i>${WMO(d.daily.weather_code[i + 1])}</i></div>`;
+  });
+  $("wxF").innerHTML = days.join("");
+  drawSun();
+}
+
+// sun position between sunrise and sunset, in the city's own time zone
+function drawSun() {
+  const d = WX.data; if (!d || !cfg.weather) return;
+  const cv = $("sunG"), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== w) { cv.width = w; cv.height = h; }
+  const g = cv.getContext("2d"); g.clearRect(0, 0, w, h);
+  const off = (d.utc_offset_seconds || 0) * 1000, toMs = s => Date.parse(s + ":00Z") - off;
+  const rise = toMs(d.daily.sunrise[0]), set = toMs(d.daily.sunset[0]), now = Date.now();
+  const p = (now - rise) / (set - rise), day = p >= 0 && p <= 1;
+  const x0 = 14, x1 = w - 14, base = h - 14, rx = (x1 - x0) / 2, ry = h - 24, mx = (x0 + x1) / 2;
+  g.strokeStyle = `rgba(${COL.rgb},.25)`; g.lineWidth = 1; g.setLineDash([3, 4]);
+  g.beginPath(); g.ellipse(mx, base, rx, ry, 0, Math.PI, 2 * Math.PI); g.stroke(); g.setLineDash([]);
+  g.beginPath(); g.moveTo(0, base + .5); g.lineTo(w, base + .5); g.stroke();
+  if (day) {
+    g.strokeStyle = COL.c2; g.lineWidth = 2;
+    g.beginPath(); g.ellipse(mx, base, rx, ry, 0, Math.PI, Math.PI + Math.PI * p); g.stroke();
+    const a = Math.PI + Math.PI * p, sx = mx + Math.cos(a) * rx, sy = base + Math.sin(a) * ry;
+    g.globalAlpha = .25; g.fillStyle = COL.c2; g.beginPath(); g.arc(sx, sy, 9, 0, 7); g.fill(); g.globalAlpha = 1;
+    g.beginPath(); g.arc(sx, sy, 4.5, 0, 7); g.fill();
+  }
+  const fmt = s => s.slice(11, 16);
+  g.fillStyle = `rgba(${COL.rgb},.75)`; g.font = "11px Consolas, monospace";
+  g.textAlign = "left"; g.fillText("▲ " + fmt(d.daily.sunrise[0]), 0, h - 1);
+  g.textAlign = "right"; g.fillText(fmt(d.daily.sunset[0]) + " ▼", w, h - 1);
+  g.textAlign = "center"; g.fillText(day ? `DAYLIGHT ${Math.round(p * 100)}%` : "NIGHT CYCLE", mx, h - 1);
+}
+
+/* ---------- 2. Markets strip (CoinGecko + open.er-api, free, no key) ---------- */
+const MK = { coins: {}, fx: null, coinNext: 0, fxNext: 0, err: "", warned: {} };
+const SYM = { bitcoin: "BTC", ethereum: "ETH", "pax-gold": "GOLD", solana: "SOL", ripple: "XRP", binancecoin: "BNB", dogecoin: "DOGE", tether: "USDT", cardano: "ADA" };
+const coinList = () => cfg.coins.split(",").map(s => s.trim().toLowerCase()).filter(Boolean).slice(0, 6);
+const pairList = () => cfg.pairs.split(",").map(s => s.trim().toUpperCase()).filter(p => /^[A-Z]{3}\/[A-Z]{3}$/.test(p)).slice(0, 4);
+
+async function refreshCoins() {
+  const ids = coinList(); if (!cfg.markets || !ids.length) { MK.coinNext = Date.now() + 60e3; return; }
+  try {
+    const b = await (await fetch("https://api.coingecko.com/api/v3/simple/price?vs_currencies=usd&include_24hr_change=true&ids=" + ids.join(","))).json();
+    MK.coins = b; MK.err = "";
+    for (const id of ids) {
+      const ch = b[id] && b[id].usd_24h_change;
+      if (ch != null && Math.abs(ch) >= 5 && !MK.warned[id]) { MK.warned[id] = 1; log(`Market alert: ${SYM[id] || id.toUpperCase()} ${ch > 0 ? "+" : ""}${ch.toFixed(1)}% in 24h`, 1); }
+    }
+    MK.coinNext = Date.now() + 2 * 60e3;
+  } catch (e) { MK.err = "MARKET LINK LOST"; MK.coinNext = Date.now() + 2 * 60e3; }
+  renderMarkets();
+}
+async function refreshFx() {
+  if (!cfg.markets || !pairList().length) { MK.fxNext = Date.now() + 60e3; return; }
+  try {
+    const b = await (await fetch("https://open.er-api.com/v6/latest/USD")).json();
+    if (b.result !== "success") throw 0;
+    MK.fx = b.rates; MK.fxNext = Date.now() + 60 * 60e3;
+  } catch (e) { MK.fxNext = Date.now() + 5 * 60e3; }
+  renderMarkets();
+}
+function money(v) { return v >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigits: 0 }) : v >= 10 ? v.toFixed(2) : v.toFixed(4); }
+function renderMarkets() {
+  $("mk").style.display = cfg.markets ? "" : "none";
+  $("ticker").style.display = cfg.markets ? "none" : "";
+  if (!cfg.markets) return;
+  const items = [];
+  for (const id of coinList()) {
+    const q = MK.coins[id]; const sym = SYM[id] || id.slice(0, 6).toUpperCase();
+    if (!q) { items.push(`<span><b>${sym}</b> --</span>`); continue; }
+    const ch = q.usd_24h_change || 0, up = ch >= 0;
+    items.push(`<span><b>${sym}</b> $${money(q.usd)} <em class="${up ? "up" : "dn"}">${up ? "▲" : "▼"}${Math.abs(ch).toFixed(1)}%</em></span>`);
+  }
+  for (const p of pairList()) {
+    const [a, b] = p.split("/"); const r = MK.fx && MK.fx[a] && MK.fx[b] ? MK.fx[b] / MK.fx[a] : null;
+    items.push(`<span><b>${p}</b> ${r ? money(r) : "--"}</span>`);
+  }
+  $("mkItems").innerHTML = items.join('<i class="sep">//</i>') || "ADD COINS OR PAIRS IN CUSTOMISE";
+  $("mkErr").textContent = MK.err;
+}
+
+/* ---------- module scheduler (cheap: checks once a second, fetches rarely) ---------- */
+let settleTimer = 0;
+function scheduleRefresh() {                       // debounce: Lively sends every setting at startup / per keystroke
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(() => { WX.next = MK.coinNext = MK.fxNext = 0; renderWeather(); renderMarkets(); modulesTick(); }, 1200);
+}
+function modulesTick() {
+  if (document.hidden) return;
+  const now = Date.now();
+  if (cfg.weather && now >= WX.next) { WX.next = now + 60e3; refreshWeather(); }
+  if (cfg.markets && now >= MK.coinNext) { MK.coinNext = now + 60e3; refreshCoins(); }
+  if (cfg.markets && now >= MK.fxNext) { MK.fxNext = now + 60e3; refreshFx(); }
+  if (cfg.weather && new Date().getSeconds() === 0) drawSun();
+}
+setInterval(modulesTick, 1000);
+
 /* ---------- Lively settings ---------- */
 function livelyPropertyListener(name, val) {
   if (name === "name")  cfg.name = String(val);
@@ -441,12 +664,20 @@ function livelyPropertyListener(name, val) {
   if (name === "video") { cfg.video = !!val; bgv.classList.toggle("off", !cfg.video); if (cfg.video) { loadBg(); bgv.play().catch(()=>{}); } else bgv.pause(); }
   if (name === "fps")   cfg.fps = [15, 30, 60][+val] || 30;
   if (name === "speed") { cfg.speed = +val; bgv.playbackRate = cfg.speed; }
+  if (name === "weather") { cfg.weather = !!val; scheduleRefresh(); }
+  if (name === "city")    { cfg.city = String(val); scheduleRefresh(); }
+  if (name === "units")   { cfg.units = +val; scheduleRefresh(); }
+  if (name === "markets") { cfg.markets = !!val; scheduleRefresh(); }
+  if (name === "coins")   { cfg.coins = String(val); scheduleRefresh(); }
+  if (name === "pairs")   { cfg.pairs = String(val); scheduleRefresh(); }
+  if (name === "bass")    cfg.bass = !!val;
 }
 
 applyTheme(); buildStatic();
 log("N.E.X.U.S. online. Initialising system monitors...");
 setTimeout(() => log(S.live ? "Live telemetry link established." : "Awaiting Lively telemetry. Demo feed active."), 3500);
 second(); setInterval(() => { if (!document.hidden) second(); }, 1000);
+scheduleRefresh();
 startLoop();
 
 // Lively looks for these callbacks on the page's global scope
