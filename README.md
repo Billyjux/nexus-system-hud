@@ -1,5 +1,7 @@
 # N.E.X.U.S. System HUD
 
+[![Latest release](https://img.shields.io/github/v/release/Billyjux/nexus-system-hud)](https://github.com/Billyjux/nexus-system-hud/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 A sci-fi HUD wallpaper for Windows that shows what your PC is doing in real time: CPU, GPU, RAM, network, battery and the music that's playing, around an animated reactor core.
 
 It runs in [Lively Wallpaper](https://github.com/rocksdanister/lively), a free and open-source animated wallpaper app.
@@ -26,7 +28,7 @@ It runs in [Lively Wallpaper](https://github.com/rocksdanister/lively), a free a
 ## Install
 
 1. Install **Lively Wallpaper** (free) from the [official GitHub releases](https://github.com/rocksdanister/lively/releases) or the Microsoft Store. The publisher must be **rocksdanister**; paid copies with a similar name are not the real app.
-2. Download **[`NexusSystemHUD.zip`](NexusSystemHUD.zip)** from this repository.
+2. Download **[`NexusSystemHUD.zip`](https://github.com/Billyjux/nexus-system-hud/releases/latest/download/NexusSystemHUD.zip)** from the [latest release](https://github.com/Billyjux/nexus-system-hud/releases/latest).
 3. Drag the zip into the Lively window, or click **+ (Add wallpaper)** and choose the zip. Don't drag `index.html` on its own.
 4. Click **N.E.X.U.S. System HUD** in your Lively library to set it as your wallpaper.
 
